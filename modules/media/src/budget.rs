@@ -10,12 +10,27 @@ pub struct Media(Arc<Allocation>);
 
 struct Allocation {
     bytes: Vec<u8>,
-    _reservation: MediaReservation,
+    reservation: MediaReservation,
 }
 
 impl Media {
     #[must_use]
     pub fn allocated_bytes(&self) -> usize { self.0.bytes.capacity() }
+
+    /// Move a single-owner allocation into the SDK, copying only shared previews.
+    /// The caller keeps the returned permit for as long as it holds the bytes.
+    ///
+    /// # Errors
+    /// Reports insufficient space for a copy.
+    pub fn into_upload(self, budget: &ByteBudget) -> Result<(Vec<u8>, MediaReservation), BotError> {
+        match Arc::try_unwrap(self.0) {
+            Ok(owned) => Ok((owned.bytes, owned.reservation)),
+            Err(shared) => {
+                let charge = budget.try_reserve(shared.bytes.len())?;
+                Ok((shared.bytes.clone(), charge))
+            },
+        }
+    }
 }
 
 impl Deref for Media {
@@ -86,7 +101,7 @@ impl MediaReservation {
         drop(self.0.split(excess));
         Ok(Media(Arc::new(Allocation {
             bytes,
-            _reservation: self,
+            reservation: self,
         })))
     }
 }

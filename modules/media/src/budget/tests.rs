@@ -52,3 +52,14 @@ fn oversized_allocations_and_chunks_cannot_partially_replace_the_buffer() {
     ));
     assert_eq!(buffer.finish().unwrap().as_ref(), b"abcdef");
 }
+
+#[test]
+fn handing_an_owned_file_to_the_sdk_does_not_require_a_second_allocation() {
+    let budget = ByteBudget::new(4);
+    let png = budget.try_reserve(4).unwrap().finish(vec![1; 4]).unwrap();
+    let shared = png.clone();
+    assert!(shared.into_upload(&budget).is_err());
+    let (bytes, _charge) = png.into_upload(&budget).unwrap();
+    assert_eq!(bytes, vec![1; 4]);
+    assert!(budget.try_reserve(1).is_err());
+}
