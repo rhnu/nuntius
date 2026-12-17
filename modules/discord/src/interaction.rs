@@ -24,6 +24,9 @@ use crate::{http::Discord, upload::Upload};
 
 pub(crate) const FEEDBACK_SECONDS: i64 = 6;
 pub(crate) const SESSION_SECONDS: i64 = 600;
+// The last valid click needs time for the initial Discord callback and SQLite
+// write. This only postpones idle cleanup, never the session acceptance cutoff.
+const CLEANUP_GRACE_SECONDS: i64 = 10;
 
 /// A menu keeps only the values needed for a future reply, never the original
 /// Discord event, extensive resolved objects, or contents of the target message.
@@ -201,8 +204,7 @@ impl<'a> Responder<'a> {
         let id = self.current.id.get();
         self.initial(View::text(text.to_owned()), State::Editing(id))
             .await?;
-        self.cleanup(id, self.current.created_at() + SESSION_SECONDS)
-            .await;
+        self.processing(id).await;
         Ok(())
     }
 
@@ -213,7 +215,20 @@ impl<'a> Responder<'a> {
             None,
             State::Editing(original),
         )
-        .await
+        .await?;
+        self.processing(original).await;
+        Ok(())
+    }
+
+    // Keep one persistent deadline even if the process exits during the edit.
+    // In particular a late preview confirmation may still be posting the PNG
+    // when the original session expires.
+    async fn processing(&self, original: u64) {
+        self.cleanup(
+            original,
+            self.current.created_at() + SESSION_SECONDS + CLEANUP_GRACE_SECONDS,
+        )
+        .await;
     }
 
     async fn initial(&mut self, view: View, next: State) -> Result<(), BotError> {
@@ -233,10 +248,24 @@ impl<'a> Responder<'a> {
     }
 
     pub async fn finish(&mut self, view: View) -> Result<(), BotError> {
-        self.present(view, now() + FEEDBACK_SECONDS).await
+        self.feedback(view, FEEDBACK_SECONDS).await
     }
 
-    pub async fn present(&mut self, view: View, cleanup_at: i64) -> Result<(), BotError> {
+    pub async fn panel(&mut self, view: View, expires: i64) -> Result<(), BotError> {
+        let original = self.present(view).await?;
+        self.cleanup(original, expires + CLEANUP_GRACE_SECONDS)
+            .await;
+        Ok(())
+    }
+
+    async fn feedback(&mut self, view: View, seconds: i64) -> Result<(), BotError> {
+        let original = self.present(view).await?;
+        // Time spent waiting for Discord must not reduce the reading period.
+        self.cleanup(original, now() + seconds).await;
+        Ok(())
+    }
+
+    async fn present(&mut self, view: View) -> Result<u64, BotError> {
         let original = match self.state {
             State::Fresh => {
                 self.initial(view, State::Complete).await?;
@@ -260,8 +289,7 @@ impl<'a> Responder<'a> {
             },
             State::Attempted | State::Complete => return Err(BotError::InvalidResponse),
         };
-        self.cleanup(original, cleanup_at).await;
-        Ok(())
+        Ok(original)
     }
 
     async fn cleanup(&self, original: u64, at: i64) {
@@ -303,7 +331,7 @@ impl<'a> Responder<'a> {
                 } else {
                     FEEDBACK_SECONDS
                 };
-                match self.present(View::text(text), now() + seconds).await {
+                match self.feedback(View::text(text), seconds).await {
                     Ok(()) => return,
                     Err(err) => {
                         tracing::error!(error = %err.report(), "private error feedback failed");

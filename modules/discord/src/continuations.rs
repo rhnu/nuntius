@@ -25,7 +25,7 @@ impl Bot {
         session: &Session,
         view: View,
     ) -> Result<(), BotError> {
-        let result = r.present(view, session.expires()).await;
+        let result = r.panel(view, session.expires()).await;
         if result.is_err() {
             self.sessions.end(session);
         }
