@@ -2,7 +2,7 @@
 //! Both delivery routes share the same receipt, TTL and compensation logic.
 use std::time::Duration;
 
-use nuntius_application::delivery::{Plan, Rejection, Reply, Report, classify, token_fits};
+use nuntius_application::delivery::{Plan, Rejection, Reply, Report, classify};
 use nuntius_core::{BotError, Ttl, now, validate_message};
 use nuntius_storage::{Credential, DeliveryIntent, DeliveryState, Notice, Store, is_transient};
 use tokio_util::sync::CancellationToken;
@@ -15,7 +15,10 @@ use twilight_model::{
 };
 
 use crate::{
-    http::Discord, interaction::Invocation, permissions::ReplyPermissions, upload::Upload,
+    http::{Discord, HTTP_TIMEOUT},
+    interaction::Invocation,
+    permissions::ReplyPermissions,
+    upload::Upload,
 };
 
 pub(crate) struct Outgoing<'a> {
@@ -62,7 +65,7 @@ impl Publisher {
         }
     }
 
-    #[tracing::instrument(name="publish",skip_all,fields(operation=%origin.id,ttl=payload.ttl.seconds(),files=payload.upload.as_ref().map_or(0,|u|u.files.len())))]
+    #[tracing::instrument(name = "publish", skip_all, fields(operation = %origin.id))]
     pub async fn send(
         &self,
         current: &Invocation,
@@ -200,19 +203,8 @@ impl Publisher {
         if self.stop.is_cancelled() {
             return Err(BotError::Busy);
         }
-        // Keep the menu association where possible. Near its expiry, use the
-        // freshly acknowledged submit interaction from the same user and channel.
-        let menu = origin.credential();
-        let token = if matches!(payload.reply, Reply::Menu(_))
-            && token_fits(now(), menu.expires_at, payload.ttl)
-        {
-            menu
-        } else {
-            current.credential()
-        };
-        if !token_fits(now(), token.expires_at, payload.ttl) {
-            return Err(BotError::ExpiredSession);
-        }
+        let menu = matches!(payload.reply, Reply::Menu(_)).then(|| origin.credential());
+        let token = followup_credential(menu, current.credential(), now(), payload.ttl)?;
         let client = self.http.client().interaction(self.http.app_id);
         let mut request = client.create_followup(token.token);
         if !payload.body.is_empty() {
@@ -304,6 +296,21 @@ impl Publisher {
             tracing::error!(message,error=%error.report(),"could not enqueue manual deletion notice");
         }
     }
+}
+
+/// Keep a menu's association if the token can cover the whole request, TTL
+/// and two seconds for timestamp rounding. Otherwise use the newer interaction.
+fn followup_credential<'a>(
+    menu: Option<Credential<'a>>,
+    current: Credential<'a>,
+    at: i64,
+    ttl: Ttl,
+) -> Result<Credential<'a>, BotError> {
+    let required_until = at + HTTP_TIMEOUT.as_secs().cast_signed() + i64::from(ttl.seconds()) + 2;
+    menu.into_iter()
+        .chain([current])
+        .find(|credential| credential.expires_at > required_until)
+        .ok_or(BotError::ExpiredSession)
 }
 
 /// Discord supplies fractional seconds. Rounding down would delete early.

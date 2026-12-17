@@ -329,3 +329,6 @@ impl<'a> Responder<'a> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,6 +1,6 @@
 //! Public message preparation and decisions that do not require a Discord client.
 use nuntius_core::{
-    BotError, Destination, MessageLink, Ttl, TweetLink, TweetTranslation, validate_body,
+    BotError, Destination, MessageLink, TweetLink, TweetTranslation, validate_body,
     validate_message,
 };
 
@@ -148,11 +148,6 @@ impl Plan {
             Self::Target { .. } | Self::Unavailable => ReplyOutcome::Unavailable,
         }
     }
-}
-
-/// A followup needs a usable token through both the send and the requested deletion.
-pub fn token_fits(now: i64, expires_at: i64, ttl: Ttl) -> bool {
-    expires_at.saturating_sub(now) > i64::from(ttl.seconds()) + 22
 }
 
 /// Only a confirmed rejection allows a second route. In particular Discord's

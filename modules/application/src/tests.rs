@@ -1,8 +1,8 @@
-use nuntius_core::{BotError, Destination, DomainError, Module, Ttl, TweetTranslation};
+use nuntius_core::{BotError, Destination, DomainError, Module, TweetTranslation};
 
 use crate::{
     Access,
-    delivery::{Images, Plan, Rejection, Reply, ReplyOutcome, classify, post, token_fits},
+    delivery::{Images, Plan, Rejection, Reply, ReplyOutcome, classify, post},
     personal::normalize_name,
 };
 
@@ -103,6 +103,4 @@ fn uncertain_posts_are_never_replayed() {
     assert_eq!(kind(400, 50035), Rejection::Other);
     assert_eq!(kind(500, 10008), Rejection::Unknown);
     assert_eq!(classify(&BotError::InvalidResponse), Rejection::Unknown);
-    assert!(!token_fits(500, 801, Ttl::default()));
-    assert!(token_fits(500, 801, Ttl::DISABLED));
 }

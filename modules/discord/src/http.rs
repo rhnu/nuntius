@@ -23,7 +23,7 @@ use twilight_model::{
     },
 };
 
-const HTTP_TIMEOUT: Duration = Duration::from_secs(20);
+pub(crate) const HTTP_TIMEOUT: Duration = Duration::from_secs(20);
 
 #[derive(Clone)]
 pub(crate) struct Discord {
