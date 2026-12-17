@@ -15,7 +15,7 @@ pub use jobs::{Job, JobKind, Notice, Outcome, Task};
 use nuntius_core::BotError;
 use sqlx::{
     ConnectOptions, Sqlite, SqlitePool, Transaction,
-    sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
+    sqlite::{SqliteConnectOptions, SqlitePoolOptions, SqliteSynchronous},
 };
 use tokio::sync::Notify;
 pub use users::{QuickReply, ReplyPage, Settings};
@@ -44,7 +44,6 @@ impl Store {
         let options = SqliteConnectOptions::new()
             .filename(path)
             .create_if_missing(true)
-            .journal_mode(SqliteJournalMode::Wal)
             .synchronous(SqliteSynchronous::Full)
             .foreign_keys(true)
             .busy_timeout(Duration::from_secs(2))
@@ -129,32 +128,19 @@ fn database_path(url: &str) -> Result<&Path, BotError> {
 }
 
 async fn initialize(db: &SqlitePool) -> Result<(), BotError> {
-    let mut tx = db
-        .begin_with("BEGIN IMMEDIATE")
-        .await
-        .map_err(db_error("begin recovery"))?;
-    let (app_id, version, populated, engine, journal): (i64, i64, bool, String, String) =
-        sqlx::query_as(
-            "SELECT application_id, user_version, EXISTS(
+    // WAL is a persistent change. Refuse an unrelated database before setting it.
+    let (app_id, version, populated, engine): (i64, i64, bool, String) = sqlx::query_as(
+        "SELECT application_id, user_version, EXISTS(
                  SELECT 1 FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'
-             ), sqlite_version(), journal_mode
-             FROM pragma_application_id, pragma_user_version, pragma_journal_mode",
-        )
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(db_error("identify SQLite database"))?;
-
-    if journal != "wal" {
-        return Err(BotError::Storage.context("open database", anyhow::anyhow!("WAL unavailable")));
-    }
-    match (app_id, version, populated) {
-        (0, 0, false) => {
-            sqlx::raw_sql(include_str!("schema.sql"))
-                .execute(&mut *tx)
-                .await
-                .map_err(db_error("initialize SQLite schema"))?;
-        },
-        (0x4E55_4E54, 1, true) => {},
+             ), sqlite_version()
+             FROM pragma_application_id, pragma_user_version",
+    )
+    .fetch_one(db)
+    .await
+    .map_err(db_error("identify SQLite database"))?;
+    let create = match (app_id, version, populated) {
+        (0, 0, false) => true,
+        (0x4E55_4E54, 1, true) => false,
         _ => {
             return Err(BotError::Storage.context(
                 "open database",
@@ -163,6 +149,23 @@ async fn initialize(db: &SqlitePool) -> Result<(), BotError> {
                 ),
             ));
         },
+    };
+    let journal: String = sqlx::query_scalar("PRAGMA journal_mode = WAL")
+        .fetch_one(db)
+        .await
+        .map_err(db_error("enable SQLite WAL"))?;
+    if journal != "wal" {
+        return Err(BotError::Storage.context("open database", anyhow::anyhow!("WAL unavailable")));
+    }
+    let mut tx = db
+        .begin_with("BEGIN IMMEDIATE")
+        .await
+        .map_err(db_error("begin recovery"))?;
+    if create {
+        sqlx::raw_sql(include_str!("schema.sql"))
+            .execute(&mut *tx)
+            .await
+            .map_err(db_error("initialize SQLite schema"))?;
     }
 
     // Delivery POSTs are never replayed. Private views lose their owners on restart.
