@@ -12,6 +12,7 @@ publish = false
 nuntius-core = { path = "modules/core" }
 nuntius-i18n = { path = "modules/i18n" }
 nuntius-media = { path = "modules/media" }
+nuntius-storage = { path = "modules/storage" }
 
 ab_glyph = "0.2.33"
 anyhow = "1"

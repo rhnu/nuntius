@@ -1364,6 +1364,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nuntius-application"
+version = "0.1.0"
+dependencies = [
+ "nuntius-core",
+ "nuntius-storage",
+]
+
+[[package]]
 name = "nuntius-core"
 version = "0.1.0"
 dependencies = [

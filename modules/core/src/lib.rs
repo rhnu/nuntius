@@ -37,6 +37,10 @@ pub enum Spread {
     CelticCross,
 }
 
+impl Spread {
+    pub const ALL: &'static [Self] = Self::VARIANTS;
+}
+
 /// The absence of a guild identifies a private conversation. Only permalinks use `@me`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Destination {

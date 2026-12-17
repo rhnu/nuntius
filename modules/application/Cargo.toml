@@ -1,0 +1,10 @@
+[package]
+name = "nuntius-application"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+nuntius-core.workspace = true
+nuntius-storage.workspace = true
