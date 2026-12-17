@@ -1,17 +1,17 @@
 status-tarot_drawing = 正在抽取塔羅牌並準備牌陣…
 status-latex_rendering = 正在算繪私人公式預覽…
-status-latex_preview = 只有你可見。按「傳送」公開發佈；預覽在提交指令約 10 分鐘後失效並自動清理。
+status-latex_preview = 只有你能看到預覽。按「傳送」公開發佈。預覽會在你提交指令約 10 分鐘後自動清除。
 status-latex_ttl = 傳送後 { $seconds } 秒
 status-processing = 正在準備訊息…
 status-reply_prompt = 點擊「填寫回覆」輸入內容和自動刪除時長。
 status-settings_processing = 正在讀取你的設定…
-status-translation_current = 你的貼文翻譯設定：{ $translation }。
-status-translation_saved = 貼文翻譯設定已儲存：{ $translation }。
+status-translation_current = 目前貼文翻譯選項為「{ $translation }」。
+status-translation_saved = 貼文翻譯選項已設為「{ $translation }」。
 status-sent = { $discarded ->
     [0] 訊息已傳送。
-   *[other] 訊息已傳送。已捨棄圖片：{ $discarded } 張。
+   *[other] 訊息已傳送。已捨棄 { $discarded } 張超出數量限制的圖片。
     }
-status-reply_failed = 未成功回覆。
+status-reply_failed = 未能連結至原訊息。
 status-deletion_disabled = 不自動刪除
 status-added = 快捷回覆已儲存。
 status-edited = 快捷回覆已更新。
@@ -31,20 +31,17 @@ labels-reply_title = 回覆
 labels-write_reply = 填寫回覆
 labels-quick_title = 快速回覆
 labels-select_reply = 選擇快捷回覆
-labels-reply_name = 回覆名稱
 labels-page = 第 { $page } / { $total } 頁
 labels-previous = 上一頁
 labels-next = 下一頁
 labels-cancel = 取消
 labels-cancelled = 已取消。
-ttl-placeholder = 30s、2m 或 0；留空使用個人預設值
+ttl-placeholder = 輸入 30s、2m 或 0，留空使用個人預設值
 translation-off = 關閉
 translation-zh = 簡體中文（/zh）
 translation-zh_hk = 香港繁體中文（/zh-hk）
-status-default_ttl_current = 你的預設自動刪除時長：{ $ttl }。
-status-default_ttl_saved = 預設自動刪除時長已儲存：{ $ttl }。
-labels-retry_input = 重新填寫
-status-busy_feedback = 請稍後重試。
+status-default_ttl_current = 目前預設刪除設定為「{ $ttl }」。
+status-default_ttl_saved = 預設刪除設定已改為「{ $ttl }」。
 status-reply_quoted = 已引用原訊息連結。
 status-ttl_duration = { $seconds } 秒
 status-replies_processing = 正在讀取快捷回覆…

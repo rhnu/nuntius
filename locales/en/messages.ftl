@@ -1,6 +1,6 @@
 status-tarot_drawing = Drawing your tarot spread…
 status-latex_rendering = Rendering your private formula preview…
-status-latex_preview = Only you can see this preview. Select Send to publish it. It expires about 10 minutes after the command was submitted and is then cleaned up.
+status-latex_preview = Only you can see this preview. Select Send to publish it. The preview expires about 10 minutes after you submit the command.
 status-latex_ttl = { $seconds ->
     [one] 1 second after sending
    *[other] { $seconds } seconds after sending
@@ -8,13 +8,14 @@ status-latex_ttl = { $seconds ->
 status-processing = Preparing your message…
 status-reply_prompt = Select Write reply to enter your message and automatic deletion time.
 status-settings_processing = Loading your settings…
-status-translation_current = Your post translation setting: { $translation }.
-status-translation_saved = Post translation setting saved: { $translation }.
+status-translation_current = Post translation is set to { $translation }.
+status-translation_saved = Post translation has been set to { $translation }.
 status-sent = { $discarded ->
     [0] Message sent.
-   *[other] Message sent. Images discarded: { $discarded }.
+    [one] Message sent. 1 excess image was discarded.
+   *[other] Message sent. { $discarded } excess images were discarded.
     }
-status-reply_failed = Could not reply.
+status-reply_failed = The reply could not be linked to the selected message.
 status-deletion_disabled = Automatic deletion disabled
 status-added = Reply saved.
 status-edited = Reply updated.
@@ -34,20 +35,17 @@ labels-reply_title = Reply
 labels-write_reply = Write reply
 labels-quick_title = Quick reply
 labels-select_reply = Choose a saved reply
-labels-reply_name = Reply name
 labels-page = Page { $page } / { $total }
 labels-previous = Previous
 labels-next = Next
 labels-cancel = Cancel
 labels-cancelled = Cancelled.
-ttl-placeholder = 30s, 2m, or 0; leave blank for your saved default
+ttl-placeholder = Use 30s, 2m or 0, or leave blank for your default
 translation-off = Off
 translation-zh = Simplified Chinese (/zh)
 translation-zh_hk = Traditional Chinese, Hong Kong (/zh-hk)
-status-default_ttl_current = Your default lifetime: { $ttl }.
-status-default_ttl_saved = Default lifetime saved: { $ttl }.
-labels-retry_input = Edit reply
-status-busy_feedback = Please try again in a moment.
+status-default_ttl_current = Your default is “{ $ttl }”.
+status-default_ttl_saved = Your default has been set to “{ $ttl }”.
 status-reply_quoted = Quoted the original message link.
 status-ttl_duration = { $seconds ->
     [one] 1 second
