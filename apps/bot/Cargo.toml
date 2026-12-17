@@ -1,0 +1,22 @@
+[package]
+name = "nuntius"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+dotenvy.workspace = true
+hex.workspace = true
+nuntius-core.workspace = true
+nuntius-discord.workspace = true
+nuntius-i18n.workspace = true
+nuntius-media.workspace = true
+nuntius-storage.workspace = true
+secrecy.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+tracing-error.workspace = true
+tracing-subscriber.workspace = true
