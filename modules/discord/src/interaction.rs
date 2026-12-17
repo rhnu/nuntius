@@ -306,13 +306,14 @@ impl<'a> Responder<'a> {
                     },
                 }
             },
-            State::Complete => return,
-            State::Attempted => {},
+            // A callback or final report can fail after the action has succeeded.
+            // Only a failed attempt to display an actual operation error needs a DM.
+            State::Complete | State::Attempted => return,
         }
         if access.allowed(self.current.user)
             && !matches!(
                 error.kind(),
-                BotError::NoPermission | BotError::ModuleDisabled
+                BotError::NoPermission | BotError::ModuleDisabled | BotError::DeliveryUntracked
             )
         {
             let notice = Notice {

@@ -140,7 +140,9 @@ impl ReplyPermissions {
             .http
             .request("read reply channel", self.http.client().channel(channel))
             .await?;
-        if channel.guild_id != Some(guild) || !channel.kind.is_guild() {
+        // A public thread can have a forum parent. Twilight 0.18 excludes
+        // GuildForum from is_guild(), so use the actual guild identifier.
+        if channel.guild_id != Some(guild) {
             return Err(BotError::UnsupportedContext);
         }
         Ok(channel)

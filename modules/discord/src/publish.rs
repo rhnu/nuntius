@@ -47,9 +47,9 @@ pub(crate) struct Publisher {
     stop: CancellationToken,
 }
 
-struct Receipt {
+struct Receipt<'a> {
     message: Message,
-    native: bool,
+    credential: Option<Credential<'a>>,
 }
 
 impl Publisher {
@@ -62,11 +62,11 @@ impl Publisher {
         }
     }
 
-    #[tracing::instrument(name="publish",skip_all,fields(operation,ttl=payload.ttl.seconds(),files=payload.upload.as_ref().map_or(0,|u|u.files.len())))]
+    #[tracing::instrument(name="publish",skip_all,fields(operation=%origin.id,ttl=payload.ttl.seconds(),files=payload.upload.as_ref().map_or(0,|u|u.files.len())))]
     pub async fn send(
         &self,
+        current: &Invocation,
         origin: &Invocation,
-        operation: u64,
         mut payload: Outgoing<'_>,
     ) -> Result<Report, BotError> {
         let dest = origin.destination;
@@ -81,7 +81,7 @@ impl Publisher {
             return Err(BotError::Busy);
         }
         let intent = DeliveryIntent {
-            id: operation.to_string(),
+            id: origin.id.to_string(),
             user_id: origin.user,
             guild_id: dest.guild_id,
             channel_id: dest.channel_id,
@@ -89,7 +89,7 @@ impl Publisher {
             ttl: payload.ttl,
         };
         self.store.begin_delivery(&intent).await?;
-        let sent = self.dispatch(origin, plan, &payload).await;
+        let sent = self.dispatch(origin, current, plan, &payload).await;
         let discarded = payload.discarded;
         // Release all upload buffers before any DB retries or cleanup requests.
         drop(payload);
@@ -114,12 +114,12 @@ impl Publisher {
             },
         };
         let message = &receipt.message;
-        let credential = (!receipt.native).then(|| origin.credential());
+        let credential = receipt.credential;
         if message
             .flags
             .is_some_and(|flags| flags.contains(MessageFlags::EPHEMERAL))
         {
-            let result = self.revoke(&intent, &receipt, credential).await;
+            let result = self.revoke(&intent, &receipt).await;
             if let Err(error) = result {
                 tracing::warn!(message=%message.id,error=%error.report(),"could not remove forced private followup");
             }
@@ -129,7 +129,7 @@ impl Publisher {
             Ok(at) => at,
             Err(error) => {
                 tracing::error!(message=%message.id,error=%error.report(),"could not persist public receipt, attempting immediate removal");
-                if let Err(err) = self.revoke(&intent, &receipt, credential).await {
+                if let Err(err) = self.revoke(&intent, &receipt).await {
                     self.notify_untracked(origin, message.id.get()).await;
                     return Err(
                         BotError::DeliveryUntracked.context("revoke untracked message", err)
@@ -143,7 +143,7 @@ impl Publisher {
             .as_ref()
             .and_then(|r| Some((r.channel_id?.get(), r.message_id?.get())));
         let reply = plan.outcome(dest.channel_id, reference);
-        tracing::info!(message=%message.id,native=receipt.native,?reply,delete_at,discarded,"public message recorded");
+        tracing::info!(message=%message.id,native=credential.is_none(),?reply,delete_at,discarded,"public message recorded");
         Ok(Report {
             reply,
             delete_at,
@@ -151,12 +151,13 @@ impl Publisher {
         })
     }
 
-    async fn dispatch(
+    async fn dispatch<'a>(
         &self,
-        origin: &Invocation,
+        origin: &'a Invocation,
+        current: &'a Invocation,
         plan: Plan,
         payload: &Outgoing<'_>,
-    ) -> Result<Receipt, BotError> {
+    ) -> Result<Receipt<'a>, BotError> {
         let dest = origin.destination;
         if self.stop.is_cancelled() {
             return Err(BotError::Busy);
@@ -167,7 +168,9 @@ impl Publisher {
                 .client()
                 .create_message(Id::new(dest.channel_id))
                 .reply(Id::new(target))
-                .fail_if_not_exists(true);
+                // Discord can send the same request as an ordinary message
+                // if the referenced message disappeared during preparation.
+                .fail_if_not_exists(false);
             if !payload.body.is_empty() {
                 request = request.content(&payload.body);
             }
@@ -181,7 +184,7 @@ impl Publisher {
                 Ok(message) => {
                     return Ok(Receipt {
                         message,
-                        native: true,
+                        credential: None,
                     });
                 },
                 Err(err) => {
@@ -197,7 +200,16 @@ impl Publisher {
         if self.stop.is_cancelled() {
             return Err(BotError::Busy);
         }
-        let token = origin.credential();
+        // Keep the menu association where possible. Near its expiry, use the
+        // freshly acknowledged submit interaction from the same user and channel.
+        let menu = origin.credential();
+        let token = if matches!(payload.reply, Reply::Menu(_))
+            && token_fits(now(), menu.expires_at, payload.ttl)
+        {
+            menu
+        } else {
+            current.credential()
+        };
         if !token_fits(now(), token.expires_at, payload.ttl) {
             return Err(BotError::ExpiredSession);
         }
@@ -215,7 +227,7 @@ impl Publisher {
         let message = self.http.request("create public followup", request).await?;
         Ok(Receipt {
             message,
-            native: false,
+            credential: Some(token),
         })
     }
 
@@ -250,14 +262,9 @@ impl Publisher {
         }
     }
 
-    async fn revoke(
-        &self,
-        intent: &DeliveryIntent,
-        receipt: &Receipt,
-        token: Option<Credential<'_>>,
-    ) -> Result<(), BotError> {
+    async fn revoke(&self, intent: &DeliveryIntent, receipt: &Receipt<'_>) -> Result<(), BotError> {
         let message = &receipt.message;
-        let result = if let Some(credential) = token {
+        let result = if let Some(credential) = receipt.credential {
             let client = self.http.client().interaction(self.http.app_id);
             self.http
                 .empty(

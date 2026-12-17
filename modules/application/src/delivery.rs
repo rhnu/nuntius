@@ -89,11 +89,12 @@ pub struct Report {
 
 /// Only a native reply can use the link option. The menu retains a target
 /// even when sent through the original user interaction.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct Plan {
-    native: bool,
-    target: Option<u64>,
-    quoted: bool,
+#[derive(Debug, Clone, Copy)]
+pub enum Plan {
+    Plain,
+    Unavailable,
+    Quoted,
+    Target { id: u64, native: bool },
 }
 
 impl Plan {
@@ -106,8 +107,8 @@ impl Plan {
         body: &mut String,
     ) -> Result<Self, BotError> {
         let target = match reply {
-            Reply::None => return Ok(Self::default()),
-            Reply::Link(_) if !can_reply => return Ok(Self::default()),
+            Reply::None => return Ok(Self::Plain),
+            Reply::Link(_) if !can_reply => return Ok(Self::Unavailable),
             Reply::Link(link) => {
                 let target = MessageLink::parse(link)?;
                 if Some(target.guild_id) != destination.guild_id
@@ -122,30 +123,29 @@ impl Plan {
                 let quoted = format!("> {}\n{body}", destination.link(id));
                 validate_message(&quoted, false)?;
                 *body = quoted;
-                return Ok(Self {
-                    quoted: true,
-                    ..Self::default()
-                });
+                return Ok(Self::Quoted);
             },
             Reply::Menu(id) => id,
         };
-        Ok(Self {
+        Ok(Self::Target {
+            id: target,
             native: can_reply,
-            target: Some(target),
-            quoted: false,
         })
     }
 
-    pub fn native_target(self) -> Option<u64> { self.target.filter(|_| self.native) }
+    pub fn native_target(self) -> Option<u64> {
+        match self {
+            Self::Target { id, native: true } => Some(id),
+            _ => None,
+        }
+    }
 
     pub fn outcome(self, channel: u64, reference: Option<(u64, u64)>) -> ReplyOutcome {
-        if self.quoted {
-            return ReplyOutcome::Quoted;
-        }
-        match self.target {
-            None => ReplyOutcome::NotRequested,
-            Some(id) if reference == Some((channel, id)) => ReplyOutcome::Replied,
-            Some(_) => ReplyOutcome::Unavailable,
+        match self {
+            Self::Plain => ReplyOutcome::NotRequested,
+            Self::Quoted => ReplyOutcome::Quoted,
+            Self::Target { id, .. } if reference == Some((channel, id)) => ReplyOutcome::Replied,
+            Self::Target { .. } | Self::Unavailable => ReplyOutcome::Unavailable,
         }
     }
 }
@@ -167,8 +167,8 @@ pub enum Rejection {
 
 pub fn classify(error: &BotError) -> Rejection {
     match (error.discord_status(), error.discord_code()) {
-        (Some(404), Some(10008)) => Rejection::MissingTarget,
-        (Some(403 | 404), Some(50001 | 50013 | 10003 | 10004)) => Rejection::Permission,
+        (Some(400 | 404), Some(10008)) => Rejection::MissingTarget,
+        (Some(400 | 403 | 404), Some(50001 | 50013 | 10003 | 10004)) => Rejection::Permission,
         (Some(400..=499), _) => Rejection::Other,
         _ => Rejection::Unknown,
     }

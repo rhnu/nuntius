@@ -102,6 +102,25 @@ impl Store {
         Ok(())
     }
 
+    /// Retire the original menu even if pagination has refreshed its token.
+    ///
+    /// # Errors
+    /// Reports failure to move an outstanding cleanup deadline.
+    pub async fn close_private(&self, id: u64) -> Result<(), BotError> {
+        let result = sqlx::query(
+            "UPDATE jobs SET due_at = unixepoch(), revision = revision + 1
+             WHERE id = ? AND kind = 'private' AND finished_at IS NULL",
+        )
+        .bind(format!("p:{id}"))
+        .execute(&self.db)
+        .await
+        .map_err(db_error("close private menu"))?;
+        if result.rows_affected() > 0 {
+            self.wakeup.notify_one();
+        }
+        Ok(())
+    }
+
     /// Queue a failure notice once, including when a previous insert's result was lost.
     ///
     /// # Errors

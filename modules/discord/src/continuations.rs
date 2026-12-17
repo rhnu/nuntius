@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use nuntius_application::{delivery::Reply, personal};
-use nuntius_core::{BotError, now, validate_body};
+use nuntius_core::{BotError, validate_body};
 use tokio::time::timeout;
 use twilight_model::application::interaction::{
     message_component::MessageComponentInteractionData, modal::ModalInteractionData,
@@ -182,7 +182,7 @@ impl Bot {
         self.sessions.end(session);
         let mut message = Outgoing::text(String::new(), *ttl);
         message.upload = Some(upload);
-        self.send(r, r.current, operation, message).await
+        self.send(r, &session.origin, message).await
     }
 
     pub async fn submit(
@@ -220,7 +220,7 @@ impl Bot {
         message.reply = Reply::Menu(target);
         let origin = &session.origin;
         let original = origin.id.get();
-        let result = self.send(r, origin, original, message).await;
+        let result = self.send(r, origin, message).await;
         // These failures occurred before claiming a public request. Preserve
         // the original prompt and the draft for another edit.
         if result.as_ref().is_err_and(|error| {
@@ -232,11 +232,7 @@ impl Bot {
             return result;
         }
         self.sessions.end(&session);
-        if let Err(error) = self
-            .store
-            .save_private(original, origin.credential(), now())
-            .await
-        {
+        if let Err(error) = self.store.close_private(original).await {
             tracing::warn!(original,error=%error.report(),"could not accelerate reply prompt cleanup");
         }
         result

@@ -52,10 +52,9 @@ impl Bot {
         &self,
         r: &mut Responder<'_>,
         origin: &Invocation,
-        operation: u64,
         message: Outgoing<'_>,
     ) -> Result<(), BotError> {
-        let report = self.publisher.send(origin, operation, message).await?;
+        let report = self.publisher.send(r.current, origin, message).await?;
         r.finish(views::report(&r.current.locale.messages(), report))
             .await
     }
@@ -63,6 +62,20 @@ impl Bot {
     async fn speak(&self, r: &mut Responder<'_>, mut input: Box<Speak>) -> Result<(), BotError> {
         let current = r.current;
         let attachments = [&input.image1, &input.image2, &input.image3, &input.image4];
+        let mut declared = 0_u64;
+        for file in attachments.into_iter().flatten() {
+            if file
+                .content_type
+                .as_deref()
+                .is_some_and(|value| !value.starts_with("image/"))
+            {
+                return Err(BotError::ImageType);
+            }
+            declared = declared.saturating_add(file.size);
+            if file.size > current.upload_limit || declared > delivery::MAX_UPLOAD_BYTES as u64 {
+                return Err(BotError::ImageSize);
+            }
+        }
         let images = Images::collect(
             attachments.into_iter().flatten().map(|a| a.url.as_str()),
             input.image_links.as_deref().unwrap_or_default(),
@@ -77,7 +90,7 @@ impl Bot {
         message.discarded = images.discarded;
         message.upload =
             Upload::images(&self.pool, &self.download, images, current.upload_limit).await?;
-        self.send(r, current, current.id.get(), message).await
+        self.send(r, current, message).await
     }
 
     async fn hype(&self, r: &mut Responder<'_>, input: Hype) -> Result<(), BotError> {
@@ -95,8 +108,7 @@ impl Bot {
             input.spoiler.unwrap_or(false),
             settings.translation,
         )?;
-        self.send(r, current, current.id.get(), Outgoing::text(body, ttl))
-            .await
+        self.send(r, current, Outgoing::text(body, ttl)).await
     }
 
     async fn formula(&self, r: &mut Responder<'_>, input: Latex) -> Result<(), BotError> {
@@ -149,7 +161,7 @@ impl Bot {
             draw.png,
             current.upload_limit,
         )?);
-        self.send(r, current, current.id.get(), message).await
+        self.send(r, current, message).await
     }
 
     async fn settings(&self, r: &mut Responder<'_>, input: Settings) -> Result<(), BotError> {

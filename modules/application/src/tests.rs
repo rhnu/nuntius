@@ -58,7 +58,9 @@ fn ignore_unusable_slash_reply_but_verify_menu_receipts() {
     let invalid = Reply::Link("not a link");
     assert!(Plan::prepare(GUILD, invalid, true, &mut body).is_err());
     let skipped = Plan::prepare(GUILD, invalid, false, &mut body).unwrap();
-    assert_eq!(skipped.outcome(22, None), ReplyOutcome::NotRequested);
+    assert_eq!(skipped.outcome(22, None), ReplyOutcome::Unavailable);
+    let plain = Plan::prepare(GUILD, Reply::None, false, &mut body).unwrap();
+    assert_eq!(plain.outcome(22, None), ReplyOutcome::NotRequested);
     let menu = Plan::prepare(GUILD, Reply::Menu(99), false, &mut body).unwrap();
     assert_eq!(menu.outcome(22, Some((23, 99))), ReplyOutcome::Unavailable);
     assert_eq!(menu.outcome(22, Some((22, 99))), ReplyOutcome::Replied);
@@ -95,6 +97,7 @@ fn uncertain_posts_are_never_replayed() {
             code: Some(code),
         })
     };
+    assert_eq!(kind(400, 10008), Rejection::MissingTarget);
     assert_eq!(kind(404, 10008), Rejection::MissingTarget);
     assert_eq!(kind(403, 50013), Rejection::Permission);
     assert_eq!(kind(400, 50035), Rejection::Other);
