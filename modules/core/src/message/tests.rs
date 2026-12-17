@@ -147,3 +147,12 @@ fn message_validation_requires_text_or_images_and_limits_optional_content() {
         Err(DomainError::BodyTooLong)
     );
 }
+
+#[test]
+fn excerpt_preserves_exact_fit_and_budgets_for_the_ellipsis() {
+    assert_eq!(excerpt("abc", 3), "abc");
+    assert_eq!(excerpt("a🐈", 3), "a🐈");
+    assert_eq!(excerpt("a🐈b", 3), "a…");
+    assert_eq!(excerpt("🐈", 1), "…");
+    assert_eq!(excerpt("猫", 0), "");
+}

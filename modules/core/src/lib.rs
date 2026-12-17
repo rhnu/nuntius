@@ -6,8 +6,8 @@ mod post;
 
 pub use error::BotError;
 pub use message::{
-    DomainError, MAX_BODY_UTF16_UNITS, MAX_TTL_SECONDS, MessageLink, Ttl, validate_body,
-    validate_message,
+    DomainError, MAX_BODY_UTF16_UNITS, MAX_TTL_SECONDS, MessageLink, Ttl, excerpt, utf16_prefix,
+    validate_body, validate_message,
 };
 pub use post::{TweetLink, TweetTranslation};
 use strum::{AsRefStr, EnumString, VariantArray};

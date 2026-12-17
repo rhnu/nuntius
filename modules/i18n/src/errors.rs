@@ -94,7 +94,7 @@ impl Messages {
                 text.push_str(&self.latex_diagnostics_excerpt(snippet));
             }
         }
-        truncate_units(&text, nuntius_core::MAX_BODY_UTF16_UNITS)
+        nuntius_core::excerpt(&text, nuntius_core::MAX_BODY_UTF16_UNITS)
     }
 }
 
@@ -113,22 +113,5 @@ fn escape_markdown(text: &str) -> String {
             output.push(character);
         }
     }
-    output
-}
-
-fn truncate_units(text: &str, limit: usize) -> String {
-    if text.encode_utf16().count() <= limit {
-        return text.to_owned();
-    }
-    let mut used = 0;
-    let mut output = String::new();
-    for character in text.chars() {
-        if used + character.len_utf16() >= limit {
-            break;
-        }
-        output.push(character);
-        used += character.len_utf16();
-    }
-    output.push('…');
     output
 }

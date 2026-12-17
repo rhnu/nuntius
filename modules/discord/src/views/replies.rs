@@ -1,4 +1,4 @@
-use nuntius_core::{BotError, Ttl};
+use nuntius_core::{BotError, Ttl, excerpt};
 use nuntius_i18n::Messages;
 use nuntius_storage::ReplyPage;
 use twilight_model::{
@@ -87,18 +87,6 @@ pub(crate) fn reply_page(
     view.components
         .push(row.component(cancel(session, m)).build().into());
     Ok(view)
-}
-
-/// A shortened display value never changes the user's saved reply.
-fn excerpt(input: &str, max: usize) -> String {
-    let mut remaining = max;
-    for (index, c) in input.char_indices() {
-        if remaining <= c.len_utf16() {
-            return format!("{}…", &input[..index]);
-        }
-        remaining -= c.len_utf16();
-    }
-    input.into()
 }
 
 pub(crate) fn form(

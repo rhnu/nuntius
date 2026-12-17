@@ -183,9 +183,29 @@ pub fn validate_message(body: &str, has_images: bool) -> Result<(), DomainError>
     Ok(())
 }
 
-#[cfg(test)]
-mod tests;
-
 impl Default for Ttl {
     fn default() -> Self { Self(300) }
 }
+
+/// Return the longest prefix that fits Discord's length unit without splitting a character.
+pub fn utf16_prefix(text: &str, mut remaining: usize) -> &str {
+    for (index, character) in text.char_indices() {
+        let Some(left) = remaining.checked_sub(character.len_utf16()) else {
+            return &text[..index];
+        };
+        remaining = left;
+    }
+    text
+}
+
+/// Shorten private display text only when necessary. The ellipsis counts toward the limit.
+pub fn excerpt(text: &str, limit: usize) -> String {
+    let visible = utf16_prefix(text, limit);
+    if visible.len() == text.len() || limit == 0 {
+        return visible.to_owned();
+    }
+    format!("{}…", utf16_prefix(visible, limit - 1))
+}
+
+#[cfg(test)]
+mod tests;

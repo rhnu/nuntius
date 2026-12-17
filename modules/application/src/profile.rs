@@ -108,16 +108,7 @@ impl ProfileReport {
 }
 
 /// Preserve the longest prefix Discord accepts, including full surrogate pairs.
-pub fn bounded_name(name: &str) -> &str {
-    let mut remaining = 32usize;
-    for (index, character) in name.char_indices() {
-        let Some(left) = remaining.checked_sub(character.len_utf16()) else {
-            return &name[..index];
-        };
-        remaining = left;
-    }
-    name
-}
+pub fn bounded_name(name: &str) -> &str { nuntius_core::utf16_prefix(name, 32) }
 
 #[cfg(test)]
 mod tests;

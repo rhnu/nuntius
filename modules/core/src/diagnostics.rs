@@ -82,27 +82,22 @@ fn valid_fragment(text: &str, limit: usize) -> bool {
 
 /// Replace control characters and bound literal fragments before serialization or display.
 pub fn sanitize(text: &str, limit: usize) -> String {
-    let mut output = String::new();
-    for character in text.chars() {
-        match character {
-            '\n' => output.push_str("\\n"),
-            '\r' => output.push_str("\\r"),
-            '\t' => output.push_str("\\t"),
-            character if unsafe_control(character) => output.push('�'),
-            character => output.push(character),
-        }
-        if output.chars().count() > limit {
-            return truncate_chars(&output, limit);
-        }
+    let mut escaped = text.chars().flat_map(|character| {
+        let (first, extra) = match character {
+            '\n' => ('\\', Some('n')),
+            '\r' => ('\\', Some('r')),
+            '\t' => ('\\', Some('t')),
+            c if unsafe_control(c) => ('�', None),
+            c => (c, None),
+        };
+        std::iter::once(first).chain(extra)
+    });
+    let mut output: String = escaped.by_ref().take(limit).collect();
+    if escaped.next().is_some() && output.pop().is_some() {
+        output.push('…');
     }
     output
 }
 
-fn truncate_chars(text: &str, limit: usize) -> String {
-    if text.chars().count() <= limit {
-        return text.to_owned();
-    }
-    let mut truncated: String = text.chars().take(limit.saturating_sub(1)).collect();
-    truncated.push('…');
-    truncated
-}
+#[cfg(test)]
+mod tests;
