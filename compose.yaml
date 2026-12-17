@@ -1,0 +1,25 @@
+services:
+  nuntius:
+    image: ${NUNTIUS_IMAGE:-nuntius:local}
+    build: .
+    env_file: .env
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    mem_limit: 1g
+    volumes:
+      - nuntius-data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Only the entrypoint needs to fix volume permissions and switch UID.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+
+volumes:
+  nuntius-data:

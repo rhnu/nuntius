@@ -1,0 +1,13 @@
+*
+!Cargo.lock
+!Cargo.toml
+!apps
+!modules
+!assets
+!locales
+!docker-entrypoint.sh
+**/.env*
+**/*.db*
+**/*.sqlite*
+**/target
+**/*.md
