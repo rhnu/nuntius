@@ -9,6 +9,7 @@ rust-version = "1.100"
 publish = false
 
 [workspace.dependencies]
+nuntius-application = { path = "modules/application" }
 nuntius-core = { path = "modules/core" }
 nuntius-i18n = { path = "modules/i18n" }
 nuntius-media = { path = "modules/media" }
@@ -21,6 +22,7 @@ chacha20poly1305 = { version = "0.11", features = ["zeroize"] }
 fluent-static = "0.6"
 image = { version = "0.25", default-features = false, features = ["png"] }
 imageproc = { version = "0.27", default-features = false, features = ["text"] }
+moka = { version = "0.12", features = ["future"] }
 rand = "0.10"
 ratex-layout = "0.1.16"
 ratex-parser = "0.1.16"
@@ -38,6 +40,12 @@ tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process"
 tokio-util = { version = "0.7", features = ["rt"] }
 tracing = "0.1"
 tracing-error = "0.2"
+twilight-gateway = { version = "0.18", default-features = false, features = ["rustls-platform-verifier", "zlib"] }
+twilight-http = "0.18"
+twilight-interactions = "0.18"
+twilight-model = "0.18"
+twilight-util = { version = "0.18", features = ["builder", "permission-calculator", "snowflake"] }
+twilight-validate = "0.18"
 url = "2"
 
 [profile.dev]
