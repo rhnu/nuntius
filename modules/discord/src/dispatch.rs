@@ -25,15 +25,27 @@ impl Bot {
         let current = match Invocation::take(&mut event, self.locale) {
             Ok(value) => value,
             Err(error) => {
-                tracing::warn!(interaction=%event.id,error=%error.report(),"missing or invalid interaction context");
+                tracing::warn!(
+                    interaction = %event.id,
+                    error = %error.report(),
+                    "missing or invalid interaction context"
+                );
                 return;
             },
         };
         let data = event.data.take();
         // Incoming resolved messages may be large. Only retain the selected arguments.
         drop(event);
-        let span = tracing::info_span!("interaction",id=%current.id,user=current.user,channel=current.destination.channel_id,
-            kind=current.kind.kind(),locale=current.locale.tag(),command=tracing::field::Empty,module=tracing::field::Empty);
+        let span = tracing::info_span!(
+            "interaction",
+            id = %current.id,
+            user = current.user,
+            channel = current.destination.channel_id,
+            kind = current.kind.kind(),
+            locale = current.locale.tag(),
+            command = tracing::field::Empty,
+            module = tracing::field::Empty
+        );
         async {
             let mut responder = Responder::new(&current, &self.http, &self.store, received);
             let result = if !self.access.allowed(current.user) {
@@ -108,7 +120,7 @@ fn log_failure(error: &BotError) {
         | BotError::ModuleDisabled
         | BotError::UnsupportedContext
         | BotError::DuplicateDelivery => {
-            tracing::info!(error=%error.report(),"interaction declined");
+            tracing::info!(error = %error.report(), "interaction declined");
         },
         BotError::NoPermission
         | BotError::Busy
@@ -117,8 +129,8 @@ fn log_failure(error: &BotError) {
         | BotError::PublicDeliveryDenied
         | BotError::ImageDownload
         | BotError::DeliveryRevoked => {
-            tracing::warn!(error=%error.report(),"interaction unavailable");
+            tracing::warn!(error = %error.report(), "interaction unavailable");
         },
-        _ => tracing::error!(error=%error.report(),"interaction failed"),
+        _ => tracing::error!(error = %error.report(), "interaction failed"),
     }
 }

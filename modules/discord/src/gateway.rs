@@ -14,7 +14,11 @@ use twilight_gateway::{
     error::{ReceiveMessageError, ReceiveMessageErrorType},
 };
 
-use crate::{Bot, Options, http::Discord, jobs};
+use crate::{
+    Bot, Options,
+    http::{Discord, safe_cause},
+    jobs,
+};
 
 const MAX_IN_FLIGHT: usize = 64;
 const FEEDBACK_SLOTS: usize = 8;
@@ -32,8 +36,8 @@ pub async fn run(
     tasks: TaskTracker,
 ) -> Result<()> {
     let http = tokio::select! {
-        ()=stop.cancelled()=>return Ok(()),
-        result=Discord::connect(&token)=>result?,
+        () = stop.cancelled() => return Ok(()),
+        result = Discord::connect(&token) => result?,
     };
     let bot = Arc::new(Bot::new(
         options,
@@ -43,8 +47,8 @@ pub async fn run(
         tasks,
     )?);
     tokio::select! {
-        ()=stop.cancelled()=>return Ok(()),
-        result=bot.catalog.register(&http,&bot.access)=>result?,
+        () = stop.cancelled() => return Ok(()),
+        result = bot.catalog.register(&http, &bot.access) => result?,
     }
     let shard = Shard::new(
         ShardId::ONE,
@@ -68,35 +72,49 @@ async fn serve(bot: Arc<Bot>, mut shard: Shard, stop: CancellationToken) -> Resu
     let mut expire = interval(Duration::from_secs(15));
     expire.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let result = loop {
-        tokio::select! {
+        let event = tokio::select! {
             biased;
-            ()=stop.cancelled()=>break Ok(()),
-            Some(done)=active.join_next()=>completed(done),
-            _tick=expire.tick()=>bot.sessions.expire(),
-            item=shard.next_event(events)=>match item{
-                Some(Ok(Event::InteractionCreate(interaction)))=>{
-                    let received=Instant::now();
-                    if active.len()>=MAX_IN_FLIGHT+FEEDBACK_SLOTS{
-                        tracing::warn!(interaction=%interaction.0.id,"interaction and overload response slots exhausted");
-                        continue;
-                    }
-                    let overloaded=active.len()>=MAX_IN_FLIGHT;
-                    let bot=Arc::clone(&bot);
-                    active.spawn(async move{bot.handle(interaction,received,overloaded).await;});
-                }
-                Some(Ok(Event::Ready(ready)))=>tracing::info!(bot=%ready.user.id,"gateway ready"),
-                Some(Ok(Event::Resumed))=>tracing::info!("gateway session resumed"),
-                Some(Ok(Event::GatewayClose(frame)))=>{
-                    let code=frame.map(|f|f.code);
-                    if matches!(shard.state(),ShardState::FatallyClosed){
-                        break Err(anyhow!("gateway closed permanently with code {code:?}"));
-                    }
-                    tracing::warn!(code,"gateway disconnected, waiting for reconnect");
-                }
-                Some(Err(error))=>receive_error(&error),
-                Some(Ok(_))=>{},
-                None=>break Err(anyhow!("gateway stream ended unexpectedly")),
+            () = stop.cancelled() => break Ok(()),
+            Some(done) = active.join_next() => {
+                completed(done);
+                continue;
             }
+            _tick = expire.tick() => {
+                bot.sessions.expire();
+                continue;
+            }
+            item = shard.next_event(events) => item,
+        };
+        match event {
+            Some(Ok(Event::InteractionCreate(interaction))) => {
+                let received = Instant::now();
+                if active.len() >= MAX_IN_FLIGHT + FEEDBACK_SLOTS {
+                    tracing::warn!(
+                        interaction = %interaction.0.id,
+                        "interaction and overload response slots exhausted"
+                    );
+                    continue;
+                }
+                let overloaded = active.len() >= MAX_IN_FLIGHT;
+                let bot = Arc::clone(&bot);
+                active.spawn(async move {
+                    bot.handle(interaction, received, overloaded).await;
+                });
+            },
+            Some(Ok(Event::Ready(ready))) => {
+                tracing::info!(bot = %ready.user.id, "gateway ready");
+            },
+            Some(Ok(Event::Resumed)) => tracing::info!("gateway session resumed"),
+            Some(Ok(Event::GatewayClose(frame))) => {
+                let code = frame.map(|frame| frame.code);
+                if matches!(shard.state(), ShardState::FatallyClosed) {
+                    break Err(anyhow!("gateway closed permanently with code {code:?}"));
+                }
+                tracing::warn!(code, "gateway disconnected, waiting for reconnect");
+            },
+            Some(Err(error)) => receive_error(&error),
+            Some(Ok(_)) => {},
+            None => break Err(anyhow!("gateway stream ended unexpectedly")),
         }
     };
     stop.cancel();
@@ -122,7 +140,11 @@ async fn serve(bot: Arc<Bot>, mut shard: Shard, stop: CancellationToken) -> Resu
 
 fn completed(result: Result<(), JoinError>) {
     if let Err(error) = result {
-        tracing::error!(task=%error.id(),panicked=error.is_panic(),"interaction task exited unexpectedly");
+        tracing::error!(
+            task = %error.id(),
+            panicked = error.is_panic(),
+            "interaction task exited unexpectedly"
+        );
     }
 }
 
@@ -134,5 +156,6 @@ fn receive_error(error: &ReceiveMessageError) {
         ReceiveMessageErrorType::Reconnect => "reconnect",
         _ => "receive frame",
     };
-    tracing::warn!(operation, "recoverable gateway failure");
+    let cause = safe_cause(error).map(|reason| reason.to_string());
+    tracing::warn!(operation, cause, "recoverable gateway failure");
 }

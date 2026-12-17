@@ -54,7 +54,7 @@ impl ProfileService {
     }
 
     /// The common command policy checks the invoking user and application owner.
-    #[tracing::instrument(name = "profile.change", skip_all, fields(?scope, action = ?scope.action(target)))]
+    #[tracing::instrument(name = "profile.change", skip_all, fields(action = ?scope.action(target)))]
     pub(crate) async fn change(
         &self,
         guild: u64,

@@ -134,7 +134,11 @@ async fn bounded<T>(
 
 fn decode_error(op: &'static str, err: &DeserializeBodyError) -> BotError {
     // The underlying JSON parser may include the offending user-supplied value.
-    BotError::InvalidResponse.context(op, anyhow::anyhow!("{err}"))
+    let reason = safe_cause(err).map_or_else(
+        || anyhow::anyhow!("{err}"),
+        |cause| cause.context(err.to_string()),
+    );
+    BotError::InvalidResponse.context(op, reason)
 }
 
 pub(crate) fn api_error(op: &'static str, err: Error) -> BotError {
@@ -162,23 +166,38 @@ pub(crate) fn api_error(op: &'static str, err: Error) -> BotError {
         ErrorType::Parsing { .. } => (None, None, "unrecognized Discord error response"),
         _ => (None, None, "Discord transport failed"),
     };
-    // Preserve system causes, without formatting errors that may embed URLs or request data.
-    let system_error = source.as_deref().and_then(|err| {
-        let mut item: Option<&(dyn std::error::Error + 'static)> = Some(err);
-        while let Some(reason) = item {
-            if let Some(io) = reason.downcast_ref::<std::io::Error>() {
-                return Some((io.kind(), io.raw_os_error()));
-            }
-            item = reason.source();
-        }
-        None
-    });
-    let cause = match system_error {
-        Some((_, Some(errno))) => {
-            anyhow::Error::new(std::io::Error::from_raw_os_error(errno)).context(description)
-        },
-        Some((kind, None)) => anyhow::Error::new(std::io::Error::from(kind)).context(description),
-        None => anyhow::anyhow!(description),
-    };
+    let cause = source
+        .as_deref()
+        .and_then(|source| safe_cause(source))
+        .map_or_else(
+            || anyhow::anyhow!(description),
+            |cause| cause.context(description),
+        );
     BotError::Discord { status, code }.context(op, cause)
 }
+
+/// Only expose structural diagnostics from SDK error chains. Both JSON errors
+/// and custom I/O errors can contain untrusted data or complete webhook URLs.
+pub(crate) fn safe_cause(mut error: &(dyn std::error::Error + 'static)) -> Option<anyhow::Error> {
+    loop {
+        if let Some(json) = error.downcast_ref::<serde_json::Error>() {
+            return Some(anyhow::anyhow!(
+                "JSON {:?} error at line {}, column {}",
+                json.classify(),
+                json.line(),
+                json.column()
+            ));
+        }
+        if let Some(io) = error.downcast_ref::<std::io::Error>() {
+            let cause = io.raw_os_error().map_or_else(
+                || std::io::Error::from(io.kind()),
+                std::io::Error::from_raw_os_error,
+            );
+            return Some(cause.into());
+        }
+        error = error.source()?;
+    }
+}
+
+#[cfg(test)]
+mod tests;

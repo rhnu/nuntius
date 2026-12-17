@@ -87,7 +87,7 @@ impl TarotService {
     ///
     /// # Errors
     /// Reports overload, cancellation, or a rendering or upload limit failure.
-    #[instrument(skip_all, fields(?spread, locale = locale.tag()))]
+    #[instrument(skip_all, fields(locale = locale.tag()))]
     pub async fn draw(
         &self,
         spread: Spread,

@@ -58,7 +58,7 @@ impl Bot {
         let action = Control::parse(&data.custom_id)?;
         let mut session = self.sessions.open(action, r.current, &self.access)?;
         let original = session.origin.id.get();
-        tracing::debug!(original,verb=?action.verb,"component accepted");
+        tracing::debug!(original, verb = ?action.verb, "component accepted");
         match action.verb {
             Verb::Cancel => {
                 r.update(original).await?;
@@ -137,11 +137,11 @@ impl Bot {
             {
                 Ok(Ok(settings)) => Some(settings.ttl),
                 Ok(Err(error)) => {
-                    tracing::warn!(error=%error.report(),"could not prefill modal TTL");
+                    tracing::warn!(error = %error.report(), "could not prefill modal TTL");
                     None
                 },
                 Err(error) => {
-                    tracing::warn!(%error,"modal TTL lookup timed out");
+                    tracing::warn!(%error, "modal TTL lookup timed out");
                     None
                 },
             }
@@ -233,7 +233,11 @@ impl Bot {
         }
         self.sessions.end(&session);
         if let Err(error) = self.store.close_private(original).await {
-            tracing::warn!(original,error=%error.report(),"could not accelerate reply prompt cleanup");
+            tracing::warn!(
+                original,
+                error = %error.report(),
+                "could not accelerate reply prompt cleanup"
+            );
         }
         result
     }

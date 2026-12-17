@@ -15,7 +15,7 @@ use super::translations;
 macro_rules! names {
     ($($key:ident),* $(,)?) => {$(
         fn $key() -> NameLocalizations {
-            NameLocalizations::new(translations(|l|l.messages().$key().to_string()))
+            NameLocalizations::new(translations(|locale| locale.messages().$key().to_string()))
         }
     )*};
 }
@@ -23,7 +23,10 @@ macro_rules! names {
 macro_rules! descriptions {
     ($($key:ident),* $(,)?) => {$(
         fn $key() -> DescLocalizations {
-            DescLocalizations::new(Locale::En.messages().$key().to_string(),translations(|l|l.messages().$key().to_string()))
+            DescLocalizations::new(
+                Locale::En.messages().$key().to_string(),
+                translations(|locale| locale.messages().$key().to_string()),
+            )
         }
     )*};
 }

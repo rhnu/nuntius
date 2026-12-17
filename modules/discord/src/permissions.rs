@@ -38,7 +38,7 @@ impl ReplyPermissions {
     #[tracing::instrument(
         name = "reply.permissions",
         skip_all,
-        fields(guild_id = destination.guild_id, channel_id = destination.channel_id, has_images)
+        fields(guild_id = destination.guild_id, channel_id = destination.channel_id)
     )]
     pub(crate) async fn can_reply(&self, destination: Destination, has_images: bool) -> bool {
         let Some(key) = key(destination) else {

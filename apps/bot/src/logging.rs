@@ -39,7 +39,7 @@ pub(crate) fn init() -> Result<()> {
             .map_or_else(|| "unknown".into(), ToString::to_string);
         let trace = SpanTrace::capture();
         let stack = std::backtrace::Backtrace::force_capture();
-        tracing::error!(location,%trace,%stack,"unexpected panic (payload redacted)");
+        tracing::error!(location, %trace, %stack, "unexpected panic (payload redacted)");
     }));
     Ok(())
 }

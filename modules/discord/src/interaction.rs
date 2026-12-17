@@ -270,7 +270,11 @@ impl<'a> Responder<'a> {
             .save_private(original, self.current.credential(), at)
             .await
         {
-            tracing::error!(original,error=%error.report(),"could not schedule private cleanup");
+            tracing::error!(
+                original,
+                error = %error.report(),
+                "could not schedule private cleanup"
+            );
         }
     }
 
@@ -281,7 +285,7 @@ impl<'a> Responder<'a> {
             if self.state == State::Fresh
                 && let Err(err) = self.choices(Vec::new()).await
             {
-                tracing::warn!(error=%err.report(),"empty autocomplete response failed");
+                tracing::warn!(error = %err.report(), "empty autocomplete response failed");
             }
             return;
         }
@@ -302,7 +306,7 @@ impl<'a> Responder<'a> {
                 match self.present(View::text(text), now() + seconds).await {
                     Ok(()) => return,
                     Err(err) => {
-                        tracing::error!(error=%err.report(),"private error feedback failed");
+                        tracing::error!(error = %err.report(), "private error feedback failed");
                     },
                 }
             },
@@ -324,7 +328,7 @@ impl<'a> Responder<'a> {
                     .to_string(),
             };
             if let Err(err) = self.store.enqueue(&notice).await {
-                tracing::error!(error=%err.report(),"could not queue missed feedback");
+                tracing::error!(error = %err.report(), "could not queue missed feedback");
             }
         }
     }

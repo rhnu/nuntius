@@ -124,14 +124,22 @@ impl Publisher {
         {
             let result = self.revoke(&intent, &receipt).await;
             if let Err(error) = result {
-                tracing::warn!(message=%message.id,error=%error.report(),"could not remove forced private followup");
+                tracing::warn!(
+                    message_id = %message.id,
+                    error = %error.report(),
+                    "could not remove forced private followup"
+                );
             }
             return Err(BotError::PublicDeliveryDenied);
         }
         let delete_at = match self.record(&intent, message, credential).await {
             Ok(at) => at,
             Err(error) => {
-                tracing::error!(message=%message.id,error=%error.report(),"could not persist public receipt, attempting immediate removal");
+                tracing::error!(
+                    message_id = %message.id,
+                    error = %error.report(),
+                    "could not persist public receipt, attempting immediate removal"
+                );
                 if let Err(err) = self.revoke(&intent, &receipt).await {
                     self.notify_untracked(origin, message.id.get()).await;
                     return Err(
@@ -146,7 +154,14 @@ impl Publisher {
             .as_ref()
             .and_then(|r| Some((r.channel_id?.get(), r.message_id?.get())));
         let reply = plan.outcome(dest.channel_id, reference);
-        tracing::info!(message=%message.id,native=credential.is_none(),?reply,delete_at,discarded,"public message recorded");
+        tracing::info!(
+            message_id = %message.id,
+            native = credential.is_none(),
+            ?reply,
+            delete_at,
+            discarded,
+            "public message recorded"
+        );
         Ok(Report {
             reply,
             delete_at,
@@ -196,7 +211,10 @@ impl Publisher {
                         Rejection::MissingTarget => {},
                         Rejection::Other | Rejection::Unknown => return Err(err),
                     }
-                    tracing::info!(error=%err.report(),"native reply rejected, using original interaction");
+                    tracing::info!(
+                        error = %err.report(),
+                        "native reply rejected, using original interaction"
+                    );
                 },
             }
         }
@@ -239,7 +257,11 @@ impl Publisher {
             match result {
                 Ok(()) => return Ok(due),
                 Err(error) if attempt < 3 && is_transient(&error) => {
-                    tracing::warn!(attempt,error=%error.report(),"retrying receipt transaction");
+                    tracing::warn!(
+                        attempt,
+                        error = %error.report(),
+                        "retrying receipt transaction"
+                    );
                     tokio::time::sleep(Duration::from_millis(150 * attempt)).await;
                 },
                 Err(error) => return Err(error),
@@ -250,7 +272,7 @@ impl Publisher {
 
     async fn mark(&self, id: &str, state: DeliveryState) {
         if let Err(error) = self.store.set_delivery_state(id, state).await {
-            tracing::error!(error=%error.report(),"failed to save delivery outcome");
+            tracing::error!(error = %error.report(), "failed to save delivery outcome");
         }
     }
 
@@ -293,7 +315,11 @@ impl Publisher {
             content: format!("{}\n{link}", m.notifications_delivery_untracked()),
         };
         if let Err(error) = self.store.enqueue(&notice).await {
-            tracing::error!(message,error=%error.report(),"could not enqueue manual deletion notice");
+            tracing::error!(
+                message_id = message,
+                error = %error.report(),
+                "could not enqueue manual deletion notice"
+            );
         }
     }
 }

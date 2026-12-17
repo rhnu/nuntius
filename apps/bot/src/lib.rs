@@ -27,7 +27,7 @@ pub fn start() -> Result<ExitCode> {
             let report = error
                 .downcast_ref::<BotError>()
                 .map_or_else(|| format!("{error:?}"), BotError::report);
-            tracing::error!(error=%report,"bot stopped");
+            tracing::error!(error = %report, "bot stopped");
             Ok(ExitCode::FAILURE)
         },
     }
@@ -37,11 +37,16 @@ fn start_runtime() -> Result<()> {
     let config = Config::read()?;
     let options = &config.options;
     tracing::info!(
-        version=env!("CARGO_PKG_VERSION"),locale=options.locale.tag(),
-        allowed_users=options.allowed.len(),disabled=?options.disabled,
-        media_slots=options.media_concurrency,media_bytes=options.media_bytes,
-        preview_bytes=options.preview_bytes,latex_workers=options.latex_concurrency,
-        tarot_workers=options.tarot_concurrency,"starting nuntius"
+        version = env!("CARGO_PKG_VERSION"),
+        locale = options.locale.tag(),
+        allowed_users = options.allowed.len(),
+        disabled = ?options.disabled,
+        media_slots = options.media_concurrency,
+        media_bytes = options.media_bytes,
+        preview_bytes = options.preview_bytes,
+        latex_workers = options.latex_concurrency,
+        tarot_workers = options.tarot_concurrency,
+        "starting nuntius"
     );
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(std::thread::available_parallelism()?.get().clamp(2, 4))
@@ -76,9 +81,9 @@ async fn supervise(config: Config, remaining: &mut Duration) -> Result<()> {
     };
     tokio::pin!(serving);
     let signal = tokio::select! {
-        result=&mut serving=>return result,
-        result=shutdown_signal()=>result,
-        ()=stop.cancelled()=>Ok(()),
+        result = &mut serving => return result,
+        result = shutdown_signal() => result,
+        () = stop.cancelled() => Ok(()),
     };
     let deadline = Instant::now() + SHUTDOWN_LIMIT;
     tracing::info!("draining bot and background work");
@@ -98,8 +103,8 @@ async fn shutdown_signal() -> Result<()> {
     use tokio::signal::unix::{SignalKind, signal};
     let mut term = signal(SignalKind::terminate())?;
     tokio::select! {
-        result=tokio::signal::ctrl_c()=>result?,
-        _received=term.recv()=>{},
+        result = tokio::signal::ctrl_c() => result?,
+        _received = term.recv() => {},
     }
     Ok(())
 }

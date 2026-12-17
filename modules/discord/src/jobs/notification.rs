@@ -48,7 +48,11 @@ pub(super) async fn send(
         Err(error) => return on_error(notice, Stage::OpenChannel, &error, attempts),
     };
     if let Err(error) = store.begin_notice(job).await {
-        tracing::warn!(notice_id=%notice.id,error=%error.report(),"could not claim notification");
+        tracing::warn!(
+            notice_id = %notice.id,
+            error = %error.report(),
+            "could not claim notification"
+        );
         if is_transient(&error)
             && let Some(delay) = RETRIES.get(attempts)
         {
