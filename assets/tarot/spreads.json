@@ -1,0 +1,239 @@
+[
+  {
+    "id": "single",
+    "canvas": {
+      "width": 388,
+      "height": 660,
+      "background": [
+        245,
+        239,
+        227,
+        255
+      ]
+    },
+    "positions": [
+      {
+        "id": "focus",
+        "x": 32,
+        "y": 88,
+        "width": 324,
+        "height": 540
+      }
+    ]
+  },
+  {
+    "id": "three-card",
+    "canvas": {
+      "width": 1084,
+      "height": 660,
+      "background": [
+        245,
+        239,
+        227,
+        255
+      ]
+    },
+    "positions": [
+      {
+        "id": "past",
+        "x": 32,
+        "y": 88,
+        "width": 324,
+        "height": 540
+      },
+      {
+        "id": "present",
+        "x": 380,
+        "y": 88,
+        "width": 324,
+        "height": 540
+      },
+      {
+        "id": "future",
+        "x": 728,
+        "y": 88,
+        "width": 324,
+        "height": 540
+      }
+    ]
+  },
+  {
+    "id": "relationship",
+    "canvas": {
+      "width": 688,
+      "height": 1176,
+      "background": [
+        245,
+        239,
+        227,
+        255
+      ]
+    },
+    "positions": [
+      {
+        "id": "self",
+        "x": 32,
+        "y": 88,
+        "width": 300,
+        "height": 500
+      },
+      {
+        "id": "other",
+        "x": 356,
+        "y": 88,
+        "width": 300,
+        "height": 500
+      },
+      {
+        "id": "connection",
+        "x": 32,
+        "y": 644,
+        "width": 300,
+        "height": 500
+      },
+      {
+        "id": "advice",
+        "x": 356,
+        "y": 644,
+        "width": 300,
+        "height": 500
+      }
+    ]
+  },
+  {
+    "id": "crossroad",
+    "canvas": {
+      "width": 952,
+      "height": 1572,
+      "background": [
+        245,
+        239,
+        227,
+        255
+      ]
+    },
+    "positions": [
+      {
+        "id": "hidden-factor",
+        "x": 336,
+        "y": 88,
+        "width": 280,
+        "height": 468
+      },
+      {
+        "id": "path-a",
+        "x": 32,
+        "y": 580,
+        "width": 280,
+        "height": 468
+      },
+      {
+        "id": "context",
+        "x": 336,
+        "y": 580,
+        "width": 280,
+        "height": 468
+      },
+      {
+        "id": "path-b",
+        "x": 640,
+        "y": 580,
+        "width": 280,
+        "height": 468
+      },
+      {
+        "id": "advice",
+        "x": 336,
+        "y": 1072,
+        "width": 280,
+        "height": 468
+      }
+    ]
+  },
+  {
+    "id": "celtic-cross",
+    "canvas": {
+      "width": 904,
+      "height": 1392,
+      "background": [
+        245,
+        239,
+        227,
+        255
+      ]
+    },
+    "positions": [
+      {
+        "id": "present",
+        "x": 236,
+        "y": 412,
+        "width": 180,
+        "height": 300
+      },
+      {
+        "id": "challenge",
+        "x": 326,
+        "y": 502,
+        "width": 180,
+        "height": 300,
+        "z_index": 10
+      },
+      {
+        "id": "foundation",
+        "x": 236,
+        "y": 736,
+        "width": 180,
+        "height": 300
+      },
+      {
+        "id": "past",
+        "x": 32,
+        "y": 412,
+        "width": 180,
+        "height": 300
+      },
+      {
+        "id": "goal",
+        "x": 236,
+        "y": 88,
+        "width": 180,
+        "height": 300
+      },
+      {
+        "id": "near-future",
+        "x": 440,
+        "y": 412,
+        "width": 180,
+        "height": 300
+      },
+      {
+        "id": "self",
+        "x": 692,
+        "y": 88,
+        "width": 180,
+        "height": 300
+      },
+      {
+        "id": "environment",
+        "x": 692,
+        "y": 412,
+        "width": 180,
+        "height": 300
+      },
+      {
+        "id": "hopes-fears",
+        "x": 692,
+        "y": 736,
+        "width": 180,
+        "height": 300
+      },
+      {
+        "id": "outcome",
+        "x": 692,
+        "y": 1060,
+        "width": 180,
+        "height": 300
+      }
+    ]
+  }
+]

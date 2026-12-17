@@ -1,0 +1,28 @@
+[package]
+name = "nuntius-media"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+ab_glyph.workspace = true
+anyhow.workspace = true
+image.workspace = true
+imageproc.workspace = true
+nuntius-core.workspace = true
+nuntius-i18n.workspace = true
+rand.workspace = true
+ratex-layout.workspace = true
+ratex-parser.workspace = true
+ratex-render.workspace = true
+ratex-types.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+strum.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+url.workspace = true
