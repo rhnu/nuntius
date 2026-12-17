@@ -1,0 +1,14 @@
+profile-scope_here = 这个服务器
+profile-scope_all = 全部机器人所在服务器
+profile-scope_global = 全局机器人资料
+profile-processing = 正在修改机器人资料…
+profile-no_backup = 没有需要还原的全局资料备份。
+profile-restored = 已恢复备份中的机器人全局资料。
+profile-changed = 已修改机器人全局资料。
+profile-name_pending = 用户名更新尚未确认完成，重试前请核对当前用户名。
+profile-guild_report = 已确认修改 { $changed } / { $total } 个服务器资料；未完成或被拒绝 { $failed } 个；结果不确定 { $unknown } 个。不确定的请求可能已生效，重试前请核对。
+profile-no_current_guild = 机器人尚未加入当前服务器，未修改任何资料。批量修改请明确选择“全部机器人所在服务器”。
+profile-no_guilds = 机器人尚未加入任何服务器，未修改任何资料。
+profile-banner_preserved = 目标横幅下载失败，已保留现有横幅。
+profile-backup_retained = 尚未确认清除原始资料备份。
+profile-global_partial = 已确认完成 { $changed } / { $total } 项全局资料更新；未完成或被拒绝 { $failed } 项；结果不确定 { $unknown } 项。重试前请核对当前资料。

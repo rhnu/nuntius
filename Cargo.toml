@@ -1,0 +1,26 @@
+[workspace]
+members = ["modules/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace.dependencies]
+nuntius-core = { path = "modules/core" }
+
+anyhow = "1"
+fluent-static = "0.6"
+serde = { version = "1", features = ["derive"] }
+strum = { version = "0.28", features = ["derive"] }
+thiserror = "2"
+tracing-error = "0.2"
+url = "2"
+
+[profile.dev]
+debug = 1
+
+[profile.release]
+strip = "debuginfo"

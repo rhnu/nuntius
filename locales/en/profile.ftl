@@ -1,0 +1,14 @@
+profile-scope_here = This server
+profile-scope_all = All bot servers
+profile-scope_global = Global bot profile
+profile-processing = Updating the bot profile…
+profile-no_backup = No saved global profile needs restoring.
+profile-restored = The saved global bot profile has been restored.
+profile-changed = The global bot profile has been updated.
+profile-name_pending = The username update was not confirmed. Check the current username before retrying.
+profile-guild_report = Server profiles confirmed: { $changed } / { $total }; incomplete or rejected: { $failed }; outcome unknown: { $unknown }. Unknown outcomes may already have applied; check before retrying.
+profile-no_current_guild = The bot has not joined this server. No profiles were changed; choose All explicitly for a batch update.
+profile-no_guilds = The bot has not joined any servers. No profiles were changed.
+profile-banner_preserved = The target banner could not be downloaded, so the existing banner was kept.
+profile-backup_retained = Removal of the original backup has not been confirmed.
+profile-global_partial = Global profile updates confirmed: { $changed } / { $total }; incomplete or rejected: { $failed }; outcome unknown: { $unknown }. Check the current profile before retrying.

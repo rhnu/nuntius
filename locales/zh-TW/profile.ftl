@@ -1,0 +1,14 @@
+profile-scope_here = 這個伺服器
+profile-scope_all = 全部機器人所在伺服器
+profile-scope_global = 全域機器人資料
+profile-processing = 正在修改機器人資料…
+profile-no_backup = 沒有需要還原的全域資料備份。
+profile-restored = 已恢復備份中的機器人全域資料。
+profile-changed = 已修改機器人全域資料。
+profile-name_pending = 使用者名稱更新尚未確認完成，重試前請核對目前名稱。
+profile-guild_report = 已確認修改 { $changed } / { $total } 個伺服器資料；未完成或遭拒絕 { $failed } 個；結果不確定 { $unknown } 個。不確定的請求可能已生效，重試前請核對。
+profile-no_current_guild = 機器人尚未加入目前伺服器，未修改任何資料。批次修改請明確選擇「全部機器人所在伺服器」。
+profile-no_guilds = 機器人尚未加入任何伺服器，未修改任何資料。
+profile-banner_preserved = 目標橫幅下載失敗，已保留現有橫幅。
+profile-backup_retained = 尚未確認清除原始資料備份。
+profile-global_partial = 已確認完成 { $changed } / { $total } 項全域資料更新；未完成或遭拒絕 { $failed } 項；結果不確定 { $unknown } 項。重試前請核對目前資料。
