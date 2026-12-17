@@ -159,7 +159,7 @@ impl Store {
         .map_err(db_error("read next task deadline"))
     }
 
-    /// Fetch work that fits in the scheduler's free slots. Notification claims are durable.
+    /// Fetch work that fits in the scheduler's free slots.
     /// The scheduler must reserve each job ID until the external result is saved.
     ///
     /// # Errors
@@ -171,24 +171,13 @@ impl Store {
         limit: u32,
         excluded: &[String],
     ) -> Result<Vec<Job>, BotError> {
-        let query = match kind {
-            JobKind::Notify => {
-                "UPDATE jobs SET due_at = NULL WHERE id IN (
-                    SELECT id FROM jobs
-                    WHERE kind = ? AND finished_at IS NULL AND due_at <= ?
-                      AND id NOT IN (SELECT value FROM json_each(?))
-                    ORDER BY due_at, id LIMIT ?
-                 ) RETURNING id, attempts, revision, recipient, content"
-            },
-            JobKind::Delete | JobKind::Private => {
-                "SELECT j.id, j.attempts, j.revision, j.token, j.expires_at,
-                        d.user_id, d.guild_id, d.channel_id, d.message_id, d.locale
-                 FROM jobs AS j LEFT JOIN deliveries AS d ON d.id = j.delivery_id
-                 WHERE j.kind = ? AND j.finished_at IS NULL AND j.due_at <= ?
-                   AND j.id NOT IN (SELECT value FROM json_each(?))
-                 ORDER BY j.due_at, j.id LIMIT ?"
-            },
-        };
+        let query = "SELECT j.id, j.attempts, j.revision, j.token, j.expires_at,
+                            j.recipient, j.content, d.user_id, d.guild_id, d.channel_id,
+                            d.message_id, d.locale
+                     FROM jobs AS j LEFT JOIN deliveries AS d ON d.id = j.delivery_id
+                     WHERE j.kind = ? AND j.finished_at IS NULL AND j.due_at <= ?
+                       AND j.id NOT IN (SELECT value FROM json_each(?))
+                     ORDER BY j.due_at, j.id LIMIT ?";
         sqlx::query(query)
             .bind(kind.name())
             .bind(at)
@@ -198,6 +187,28 @@ impl Store {
             .fetch_all(&self.db)
             .await
             .map_err(db_error("read scheduled tasks"))
+    }
+
+    /// Mark only the actual message POST as non-replayable. Opening a private
+    /// channel is idempotent and does not consume a notification on interruption.
+    ///
+    /// # Errors
+    /// Reports an unavailable database or a superseded claim.
+    pub async fn begin_notice(&self, job: &Job) -> Result<(), BotError> {
+        let result = sqlx::query(
+            "UPDATE jobs SET due_at = NULL
+             WHERE id = ? AND revision = ? AND kind = 'notify'
+               AND finished_at IS NULL AND due_at IS NOT NULL",
+        )
+        .bind(&job.id)
+        .bind(job.revision)
+        .execute(&self.db)
+        .await
+        .map_err(db_error("claim notification dispatch"))?;
+        if result.rows_affected() != 1 {
+            return Err(BotError::DuplicateDelivery);
+        }
+        Ok(())
     }
 
     fn decode_job(&self, kind: JobKind, row: &SqliteRow) -> sqlx::Result<Job> {

@@ -6,7 +6,7 @@ use nuntius_application::{
     delivery::{Rejection, classify},
 };
 use nuntius_core::{BotError, now};
-use nuntius_storage::{Notice, Outcome};
+use nuntius_storage::{Job, Notice, Outcome, Store, is_transient};
 use serde::Serialize;
 use twilight_http::{request::Request, routing::Route};
 use twilight_model::{
@@ -28,14 +28,15 @@ enum Stage {
 pub(super) async fn send(
     http: &Discord,
     access: &Access,
+    store: &Store,
+    job: &Job,
     notice: &Notice,
-    attempts: u32,
 ) -> Outcome {
     if !access.allowed(notice.user_id) {
         tracing::warn!(notice_id = %notice.id, "recipient no longer authorized");
         return failed("recipient_unauthorized");
     }
-    let attempts = attempts as usize;
+    let attempts = job.attempts as usize;
     if attempts > RETRIES.len() {
         return failed("retry_limit");
     }
@@ -46,6 +47,15 @@ pub(super) async fn send(
         Ok(channel) => channel,
         Err(error) => return on_error(notice, Stage::OpenChannel, &error, attempts),
     };
+    if let Err(error) = store.begin_notice(job).await {
+        tracing::warn!(notice_id=%notice.id,error=%error.report(),"could not claim notification");
+        if is_transient(&error)
+            && let Some(delay) = RETRIES.get(attempts)
+        {
+            return Outcome::RetryAt(now() + delay);
+        }
+        return failed("claim_failed");
+    }
     match post(http, channel.id.get(), notice).await {
         Ok(()) => Outcome::Done,
         Err(error) => on_error(notice, Stage::Post, &error, attempts),

@@ -127,8 +127,9 @@ impl Scheduler {
                     &queue.active,
                 )
                 .await?;
-            // A cancellation may have raced with a committed notice claim.
-            // Every returned job must run, even when shutdown has started.
+            if stop.is_cancelled() {
+                break;
+            }
             for job in jobs {
                 queue.active.push(job.id.clone());
                 self.workers.spawn(execute(
@@ -186,7 +187,7 @@ async fn execute(
 ) -> Result<String, BotError> {
     tracing::debug!(job_id = %job.id, attempts = job.attempts, "running scheduled task");
     let outcome = match &job.task {
-        Task::Notify(notice) => notification::send(&http, &access, notice, job.attempts).await,
+        Task::Notify(notice) => notification::send(&http, &access, &store, &job, notice).await,
         Task::Private(token) => deletion::interaction(&http, &job, token, None).await,
         Task::Delete {
             user_id,
