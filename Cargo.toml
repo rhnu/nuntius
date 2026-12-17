@@ -11,9 +11,12 @@ publish = false
 [workspace.dependencies]
 nuntius-core = { path = "modules/core" }
 nuntius-i18n = { path = "modules/i18n" }
+nuntius-media = { path = "modules/media" }
 
 ab_glyph = "0.2.33"
 anyhow = "1"
+base64 = "0.23"
+chacha20poly1305 = { version = "0.11", features = ["zeroize"] }
 fluent-static = "0.6"
 image = { version = "0.25", default-features = false, features = ["png"] }
 imageproc = { version = "0.27", default-features = false, features = ["text"] }
@@ -23,8 +26,10 @@ ratex-parser = "0.1.16"
 ratex-render = { version = "0.1.16", features = ["embed-fonts"] }
 ratex-types = "0.1.16"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+secrecy = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sqlx = { version = "0.9.1", default-features = false, features = ["sqlite-bundled", "runtime-tokio", "derive"] }
 strum = { version = "0.28", features = ["derive"] }
 tempfile = "3"
 thiserror = "2"
