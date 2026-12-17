@@ -91,7 +91,10 @@ impl LatexService {
                 .in_current_span(),
             )
             .await
-            .map_err(|cause| BotError::LatexRender.context("joining formula renderer", cause))?
+            .map_err(|cause| {
+                BotError::LatexRender
+                    .context("joining formula renderer", std::io::Error::from(cause))
+            })?
     }
 }
 

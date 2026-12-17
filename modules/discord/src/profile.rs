@@ -2,7 +2,7 @@
 
 mod images;
 
-use std::{path::PathBuf, time::Duration};
+use std::time::Duration;
 
 use nuntius_application::profile::{ProfileAction, ProfileReport, ProfileScope, bounded_name};
 use nuntius_core::BotError;
@@ -40,12 +40,12 @@ impl ProfileService {
         http: Discord,
         pool: MediaPool,
         download: Downloader,
-        directory: PathBuf,
+        backups: Backups,
         stop: CancellationToken,
     ) -> Self {
         Self {
             http,
-            backups: Backups::new(directory, pool.budget.clone()),
+            backups,
             pool,
             download,
             stop,

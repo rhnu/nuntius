@@ -3,6 +3,8 @@ use std::{collections::HashSet, io::Cursor};
 use anyhow::{Context, ensure};
 use image::{ImageFormat, ImageReader};
 
+pub(super) const FACE_SIZE: (u32, u32) = (324, 540);
+
 pub(super) struct Card {
     pub name: &'static str,
     pub file: &'static str,
@@ -112,7 +114,7 @@ pub(super) fn validate() -> anyhow::Result<()> {
         let size = ImageReader::with_format(Cursor::new(card.bytes), ImageFormat::Png)
             .into_dimensions()
             .with_context(|| format!("reading tarot face {}", card.file))?;
-        ensure!(size == (324, 540), "unexpected dimensions of {}", card.file);
+        ensure!(size == FACE_SIZE, "unexpected dimensions of {}", card.file);
     }
     Ok(())
 }

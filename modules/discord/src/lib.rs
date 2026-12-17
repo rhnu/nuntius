@@ -21,7 +21,7 @@ use nuntius_application::Access;
 use nuntius_core::Module;
 use nuntius_i18n::Locale;
 use nuntius_media::{MediaPool, download::Downloader, latex::LatexService, tarot::TarotService};
-use nuntius_storage::Store;
+use nuntius_storage::{Store, backup::Backups};
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
 use crate::{
@@ -70,7 +70,7 @@ impl Bot {
             options.media_concurrency,
             options.media_bytes,
             stop.clone(),
-            tasks,
+            tasks.clone(),
         );
         let download = Downloader::new(pool.clone())?;
         let latex = access
@@ -85,7 +85,7 @@ impl Bot {
             http.clone(),
             pool.clone(),
             download.clone(),
-            options.profile_directory,
+            Backups::new(options.profile_directory, pool.budget.clone(), tasks),
             stop.clone(),
         );
         let publisher = Publisher::new(http.clone(), store.clone(), stop);

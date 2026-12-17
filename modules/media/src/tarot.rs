@@ -124,7 +124,10 @@ impl TarotService {
                 })
             })
             .await
-            .map_err(|source| BotError::TarotRender.context("joining tarot renderer", source))?
+            .map_err(|source| {
+                BotError::TarotRender
+                    .context("joining tarot renderer", std::io::Error::from(source))
+            })?
     }
 }
 

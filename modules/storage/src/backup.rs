@@ -13,6 +13,7 @@ use nuntius_core::BotError;
 use nuntius_media::{ByteBudget, Media, download::image_suffix};
 use serde::{Deserialize, Serialize, Serializer};
 use tokio::sync::Mutex;
+use tokio_util::task::TaskTracker;
 
 pub const MAX_PROFILE_IMAGE_BYTES: usize = 8 * 1024 * 1024;
 // Two 8 MiB images in base64 plus the username and JSON syntax.
@@ -27,6 +28,7 @@ pub struct ProfileBackup {
 
 pub struct Backups {
     directory: Arc<Mutex<Directory>>,
+    tasks: TaskTracker,
     budget: ByteBudget,
 }
 
@@ -37,8 +39,9 @@ struct Directory {
 
 impl Backups {
     #[must_use]
-    pub fn new(path: PathBuf, budget: ByteBudget) -> Self {
+    pub fn new(path: PathBuf, budget: ByteBudget, tasks: TaskTracker) -> Self {
         Self {
+            tasks,
             directory: Arc::new(Mutex::new(Directory {
                 path,
                 pending_sync: Vec::new(),
@@ -131,9 +134,13 @@ impl Backups {
         let mut guard = Arc::clone(&self.directory)
             .try_lock_owned()
             .map_err(|_busy| BotError::Busy)?;
-        tokio::task::spawn_blocking(move || work(&mut guard))
+        self.tasks
+            .spawn_blocking(move || work(&mut guard))
             .await
-            .map_err(|error| BotError::Storage.context("join profile backup operation", error))?
+            .map_err(|error| {
+                BotError::Storage
+                    .context("join profile backup operation", std::io::Error::from(error))
+            })?
     }
 }
 

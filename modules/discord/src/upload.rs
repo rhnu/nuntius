@@ -73,8 +73,9 @@ impl Upload {
         items: Vec<(String, Media)>,
     ) -> Result<Self, BotError> {
         let bytes = items.iter().map(|(_, media)| media.len()).sum::<usize>();
-        // Allow for Vec growth in Twilight's multipart builder, headers and JSON.
-        let mut permits = vec![pool.budget.try_reserve(bytes * 2 + 32 * 1024)?];
+        // The final boundary can resize a full multipart buffer. During growth
+        // the previous allocation can coexist with a new one twice as large.
+        let mut permits = vec![pool.budget.try_reserve((bytes + 32 * 1024) * 3)?];
         let mut files = Vec::with_capacity(items.len());
         for (id, (name, media)) in items.into_iter().enumerate() {
             let (data, permit) = media.into_upload(&pool.budget)?;

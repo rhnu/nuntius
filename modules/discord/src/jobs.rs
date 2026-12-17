@@ -166,7 +166,9 @@ fn until(epoch: i64) -> Duration {
 }
 
 fn completed(result: Result<Result<String, BotError>, JoinError>) -> Result<String, BotError> {
-    result.map_err(|error| BotError::Busy.context("background task stopped", error))?
+    result.map_err(|error| {
+        BotError::Busy.context("background task stopped", std::io::Error::from(error))
+    })?
 }
 
 fn failed(reason: &'static str) -> Outcome {

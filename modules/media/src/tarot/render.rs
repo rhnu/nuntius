@@ -41,6 +41,16 @@ pub(super) fn compose(
 
     for (position, card) in &layers {
         check(stop)?;
+        // Decode one face at a time. Resizing uses an intermediate RGBA f32
+        // image at the original width, followed by the u8 destination.
+        let (width, height) = super::deck::FACE_SIZE;
+        let source = width * height * 4;
+        let extra = if (position.width, position.height) == (width, height) {
+            0
+        } else {
+            width * position.height * 16 + position.width * position.height * 4
+        };
+        let _face = budget.try_reserve((source + source.max(extra)) as usize)?;
         let decoded = image::load_from_memory_with_format(card.face, ImageFormat::Png)
             .map_err(|source| BotError::TarotRender.context("decoding tarot face", source))?
             .into_rgba8();
