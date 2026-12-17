@@ -2,7 +2,7 @@
 use std::{error::Error, io, net::IpAddr, time::Duration};
 
 use image::ImageFormat;
-use nuntius_core::BotError;
+use nuntius_core::{BotError, DomainError};
 use reqwest::{
     Client, StatusCode,
     dns::{Addrs, Name, Resolve, Resolving},
@@ -15,44 +15,52 @@ use crate::{Media, MediaPool};
 const TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_ATTEMPTS: u8 = 3;
 
-#[derive(Clone, Copy)]
-pub enum ImageSource<'a> {
-    Link(&'a str),
-    Discord(&'a str),
-}
+/// Validated before starting any download. DNS answers are checked separately
+/// by the resolver that supplies the actual connection.
+pub struct ImageSource(Url);
 
-impl ImageSource<'_> {
-    fn url(self) -> Result<Url, BotError> {
-        let (Self::Link(value) | Self::Discord(value)) = self;
-        let url = Url::parse(value)
-            .map_err(|source| BotError::ImageDownload.context("parsing image URL", source))?;
-        if !url.username().is_empty() || url.password().is_some() {
-            return Err(BotError::ImageDownload);
-        }
-        let accepted = match self {
-            Self::Discord(_) => {
-                url.scheme() == "https"
-                    && url.port().is_none()
-                    && matches!(
-                        url.host_str(),
-                        Some("cdn.discordapp.com" | "media.discordapp.net")
-                    )
-            },
-            Self::Link(_) => {
-                // HTTP clients bypass DNS for literal addresses.
-                matches!(url.scheme(), "http" | "https")
-                    && match url.host() {
-                        Some(Host::Domain(_)) => true,
-                        Some(Host::Ipv4(ip)) => public_ip(ip.into()),
-                        Some(Host::Ipv6(ip)) => public_ip(ip.into()),
-                        None => false,
-                    }
-            },
+impl ImageSource {
+    /// # Errors
+    /// Rejects malformed user links, credentials and non-public literal addresses.
+    pub fn link(value: &str) -> Result<Self, BotError> {
+        let url = Url::parse(value).map_err(|source| {
+            BotError::Input(DomainError::InvalidImageUrl).context("parse image link", source)
+        })?;
+        // HTTP clients bypass DNS for literal addresses.
+        let public = match url.host() {
+            Some(Host::Domain(_)) => true,
+            Some(Host::Ipv4(ip)) => public_ip(ip.into()),
+            Some(Host::Ipv6(ip)) => public_ip(ip.into()),
+            None => false,
         };
-        if !accepted {
+        if !matches!(url.scheme(), "http" | "https")
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || !public
+        {
+            return Err(DomainError::InvalidImageUrl.into());
+        }
+        Ok(Self(url))
+    }
+
+    /// # Errors
+    /// Rejects an unexpected Discord CDN host, port or scheme.
+    pub fn discord(value: &str) -> Result<Self, BotError> {
+        let url = Url::parse(value).map_err(|source| {
+            BotError::ImageDownload.context("parse Discord asset address", source)
+        })?;
+        if url.scheme() != "https"
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.port().is_some()
+            || !matches!(
+                url.host_str(),
+                Some("cdn.discordapp.com" | "media.discordapp.net")
+            )
+        {
             return Err(BotError::ImageDownload);
         }
-        Ok(url)
+        Ok(Self(url))
     }
 }
 
@@ -137,11 +145,11 @@ impl Downloader {
     /// # Errors
     /// Rejects forbidden addresses, non-image data, failed requests, and oversized responses.
     #[tracing::instrument(skip_all)]
-    pub async fn image(&self, source: ImageSource<'_>, limit: usize) -> Result<Media, BotError> {
+    pub async fn image(&self, source: ImageSource, limit: usize) -> Result<Media, BotError> {
         if limit == 0 {
             return Err(BotError::ImageSize);
         }
-        let url = source.url()?;
+        let url = source.0;
         let deadline = Instant::now() + TIMEOUT;
         tokio::select! {
             biased;

@@ -189,7 +189,7 @@ impl ProfileService {
     async fn image_uri(&self, url: &str) -> Result<DataUri, BotError> {
         let bytes = self
             .download
-            .image(ImageSource::Discord(url), MAX_PROFILE_IMAGE_BYTES)
+            .image(ImageSource::discord(url)?, MAX_PROFILE_IMAGE_BYTES)
             .await?;
         DataUri::encode(&bytes, &self.pool.budget)
     }
@@ -205,7 +205,7 @@ impl ProfileService {
         };
         let url = asset.url(bot, None, hash);
         self.download
-            .image(ImageSource::Discord(&url), MAX_PROFILE_IMAGE_BYTES)
+            .image(ImageSource::discord(&url)?, MAX_PROFILE_IMAGE_BYTES)
             .await
             .map(Some)
     }

@@ -29,20 +29,21 @@ fn addresses_are_checked_for_both_literals_and_dns_answers() {
         "file:///x",
         "https://user@example.org",
     ] {
-        assert!(ImageSource::Link(url).url().is_err());
+        assert!(
+            ImageSource::link(url).is_err_and(|err| matches!(
+                err.kind(),
+                BotError::Input(DomainError::InvalidImageUrl)
+            ))
+        );
     }
-    assert!(ImageSource::Link("http://example.org/image").url().is_ok());
-    assert!(
-        ImageSource::Discord("https://cdn.discordapp.com/image.png")
-            .url()
-            .is_ok()
-    );
+    assert!(ImageSource::link("http://example.org/image").is_ok());
+    assert!(ImageSource::discord("https://cdn.discordapp.com/image.png").is_ok());
     for url in [
         "https://cdn.discordapp.com.example.org/x",
         "http://media.discordapp.net/x",
         "https://cdn.discordapp.com:444/x",
     ] {
-        assert!(ImageSource::Discord(url).url().is_err());
+        assert!(ImageSource::discord(url).is_err());
     }
 }
 

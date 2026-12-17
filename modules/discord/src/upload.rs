@@ -40,18 +40,19 @@ impl Upload {
         if images.is_empty() {
             return Ok(None);
         }
+        let sources = images
+            .attachments
+            .into_iter()
+            .map(ImageSource::discord)
+            .chain(images.links.into_iter().map(ImageSource::link))
+            .collect::<Result<Vec<_>, _>>()?;
         let slot = pool.admit()?;
         let limit = usize::try_from(limit).unwrap_or(usize::MAX);
         let mut files = Vec::new();
         let mut remaining = MAX_UPLOAD_BYTES;
         // One download at a time per message bounds memory and preserves order.
         timeout(Duration::from_secs(45), async {
-            let sources = images
-                .attachments
-                .into_iter()
-                .map(ImageSource::Discord)
-                .chain(images.links.into_iter().map(ImageSource::Link));
-            for (index, source) in sources.enumerate() {
+            for (index, source) in sources.into_iter().enumerate() {
                 if remaining == 0 {
                     return Err(BotError::ImageSize);
                 }
