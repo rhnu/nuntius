@@ -79,14 +79,15 @@ docker compose up --no-build -d
 - 重启后恢复到期任务并清理旧私密提示。正在显示的菜单和预览不会恢复。没有收到明确结果的发送不会自动重发。交互令牌约 15 分钟有效，长时间停机可能导致回收失败。
 - 公开删除最终失败、登记失败且未能撤回，或原错误提示无法送达时，应用会尝试私信提醒仍在白名单内的发起者。Discord 隐私设置和共同服务器关系可能限制送达。
 
-## 发布后的可选通知
+## Webhook 自动部署
 
-[发布工作流](../.github/workflows/publish.yml)在镜像推送成功后检查四项仓库 Secrets。全部配置才会执行 [OliveTin 通知脚本](../.github/scripts/trigger-deployment.sh)。
+仅在默认分支成功更新 `latest` 后，[发布工作流](../.github/workflows/publish.yml)才会调用 webhook。接收端负责[拉取最新镜像并更新容器](#使用-ghcr-镜像)。发布 `v*` 标签不会触发部署。需要长期固定镜像时使用版本标签，旧的提交号镜像会被[自动清理](development.md#发布)。
+
+在 GitHub 仓库的 Actions Secrets 中设置以下两项。两项均未设置时跳过部署，只设置一项时工作流会报错。
 
 | Secret | 用途 |
 | --- | --- |
-| `WEBHOOK_URL` | 使用 HTTPS 的 OliveTin webhook 地址 |
-| `WEBHOOK_TOKEN` | Bearer 认证令牌 |
-| `CF_ACCESS_CLIENT_ID`、`CF_ACCESS_CLIENT_SECRET` | Cloudflare Access 服务令牌的两项请求头 |
+| `WEBHOOK_URL` | 接收部署请求的完整 HTTPS 地址 |
+| `WEBHOOK_TOKEN` | 接收端用于 Bearer 认证的令牌 |
 
-请求携带 `X-Deploy: nuntius` 和 `X-Request-Id`。JSON 包含 `target`、`repository`、`ref`、`sha`、`image` 和 `request_id`，其中 `image` 指向当前完整提交号的镜像。脚本只接受 HTTP 200 和正文 `OK`，不跟随重定向。对临时网络错误最多重试两次，接收端应允许相同请求 ID 重复出现。端点返回成功只表示收到请求，实际动作由接收方控制。
+[部署脚本](../.github/scripts/trigger-deployment.sh)通过 POST 发送 JSON 对象 `{}`，不跟随重定向，也不自动重试，以免重复部署。接收端应返回 HTTP 202 和包含正整数 `run_id` 的 JSON 对象，例如 `{"run_id":123}`。这只表示请求已受理，部署结果需在接收端查看。

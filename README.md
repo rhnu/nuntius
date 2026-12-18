@@ -28,7 +28,7 @@ docker compose up --build -d
 ## 进一步阅读
 
 - [使用说明](docs/usage.md)涵盖参数、可见范围和回复行为。
-- [部署指南](docs/deployment.md)说明 Discord 安装、配置、持久化与可选的发布通知。
+- [部署指南](docs/deployment.md)说明 Discord 安装、配置、持久化与可选的 webhook 自动部署。
 - [架构](docs/architecture.md)介绍交互、发送、后台任务和资源限制。
 - [开发与发布](docs/development.md)说明工作区、Rusteward、语言资源和 GitHub Actions。
 - [字体](assets/fonts/README.md)和[塔罗素材](assets/tarot/README.md)随程序内嵌。牌面上游未注明授权，公开分发前需核实。

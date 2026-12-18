@@ -47,4 +47,5 @@ cargo test --workspace --locked --lib
 
 - 每次发布生成 `sha-<完整提交号>` 标签。默认分支还更新 `latest`，版本标签还生成对应版本的镜像标签。
 - [Dockerfile](../Dockerfile) 使用 [cargo-chef](https://github.com/LukeMathWalker/cargo-chef) 分开构建依赖和应用。Buildx 在 GitHub Actions 缓存构建层。运行镜像只携带可执行程序、系统证书和降权入口所需的环境。
-- 发布完成后可以按[部署指南](deployment.md#发布后的可选通知)配置 OliveTin 通知。通知引用当前提交号对应的镜像。
+- 默认分支和版本标签的发布任务[串行排队](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)，避免清理时误删正在上传的镜像。只有默认分支更新 `latest` 后才触发可选的 [webhook 自动部署](deployment.md#webhook-自动部署)和镜像清理。部署请求失败时仍会清理。
+- [GHCR Cleanup](https://github.com/dataaxiom/ghcr-cleanup-action/tree/v1.3.0) 清理旧的 `sha-*` 镜像和无标签镜像，保留本次构建、`latest`、所有 `v*` 版本及其引用的平台镜像和构建证明。需要仓库对该包具有 [Admin 权限](https://docs.github.com/en/packages/learn-github-packages/deleting-and-restoring-a-package#required-permissions-to-delete-or-restore-a-package)，由工作流首次发布的包默认授予此权限。

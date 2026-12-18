@@ -1,58 +1,40 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-for variable in CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET WEBHOOK_TOKEN WEBHOOK_URL \
-  DEPLOY_IMAGE GITHUB_REPOSITORY GITHUB_REF GITHUB_SHA GITHUB_RUN_ID GITHUB_RUN_ATTEMPT; do
-  if [[ -z "${!variable:-}" ]]; then
-    echo "::error::Required deployment variable ${variable} is empty"
-    exit 1
-  fi
-done
+if [[ -z "${WEBHOOK_URL:-}" && -z "${WEBHOOK_TOKEN:-}" ]]; then
+  echo 'Deployment webhook is not configured. Skipping.'
+  exit 0
+fi
 
-if [[ "$WEBHOOK_URL" != https://* ]]; then
-  echo '::error::WEBHOOK_URL must use HTTPS and point to the OliveTin /webhooks endpoint'
+if [[ -z "${WEBHOOK_URL:-}" || -z "${WEBHOOK_TOKEN:-}" ]]; then
+  echo '::error::Deployment webhook requires both WEBHOOK_URL and WEBHOOK_TOKEN'
   exit 1
 fi
 
-request_id="nuntius-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-# OliveTin parses JSON even when the action has no extracted arguments.
-payload=$(jq -cn \
-  --arg target nuntius \
-  --arg repository "$GITHUB_REPOSITORY" \
-  --arg ref "$GITHUB_REF" \
-  --arg sha "$GITHUB_SHA" \
-  --arg image "$DEPLOY_IMAGE" \
-  --arg request_id "$request_id" \
-  '{target: $target, repository: $repository, ref: $ref, sha: $sha, image: $image, request_id: $request_id}')
+if [[ "$WEBHOOK_URL" != https://* ]]; then
+  echo '::error::WEBHOOK_URL must use HTTPS'
+  exit 1
+fi
 
 response_file=$(mktemp)
 trap 'rm -f -- "$response_file"' EXIT
+# Retrying a POST after a lost response could trigger a second deployment.
 curl_exit=0
-status=$(curl --disable --fail-with-body --silent \
+status=$(curl --disable --silent --globoff \
   --proto '=https' --connect-timeout 10 --max-time 60 \
-  --retry 2 --retry-connrefused --retry-max-time 120 \
-  --request POST \
-  --header "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
-  --header "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" \
   --header "Authorization: Bearer ${WEBHOOK_TOKEN}" \
-  --header 'Content-Type: application/json' \
-  --header 'Accept: text/plain' \
-  --header 'X-Deploy: nuntius' \
-  --header "X-Request-Id: ${request_id}" \
-  --data-binary "$payload" \
+  --json '{}' \
   --output "$response_file" --write-out '%{http_code}' \
   "$WEBHOOK_URL") || curl_exit=$?
 
-if (( curl_exit != 0 )); then
-  echo "::error::Deployment webhook failed with curl exit ${curl_exit}, HTTP ${status:-000}, request ${request_id}"
+if (( curl_exit != 0 )) || [[ "$status" != 202 ]]; then
+  echo "::error::Deployment webhook failed with curl exit ${curl_exit}, HTTP ${status:-000}"
   exit 1
 fi
 
-# Cloudflare login/error pages can return 200; OliveTin's webhook response is OK.
-# OliveTin also returns OK for unmatched/rejected actions, so this is receipt only.
-if [[ "$status" != 200 || "$(<"$response_file")" != OK ]]; then
-  echo "::error::Unexpected OliveTin response with HTTP ${status:-000}, request ${request_id}"
+if ! run_id=$(jq -es 'select(length == 1) | .[0].run_id | numbers | select(. > 0 and . == floor)' "$response_file" 2>/dev/null); then
+  echo '::error::Deployment webhook returned HTTP 202 without a valid run_id'
   exit 1
 fi
 
-echo "OliveTin webhook acknowledged (HTTP 200, request ${request_id})"
+echo "Deployment request accepted (run_id=${run_id})"

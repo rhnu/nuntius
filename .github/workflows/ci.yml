@@ -15,7 +15,7 @@ jobs:
       group: ci-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Install Rust components
@@ -24,14 +24,12 @@ jobs:
           rustup default stable
           rustup component add rustfmt clippy
       - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        uses: Swatinem/rust-cache@v2.9.3
         with:
-          cache-bin: 'false'
+          cache-bin: "false"
           save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
       - name: Install Rusteward
-        uses: RhNu/Rusteward@afc7d959920a4c12edc7a72168fdb12d2e2b6001
-        with:
-          ref: afc7d959920a4c12edc7a72168fdb12d2e2b6001
+        uses: rhnu/rusteward@main
       - name: Check compilation
         run: cargo check --workspace --locked
       - name: Check formatting
